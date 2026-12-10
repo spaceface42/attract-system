@@ -31,7 +31,7 @@ jobs:
         run: npm ci
 
       - name: Build app into public/
-        run: npm run build:spaceface
+        run: npm run build:starter
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
