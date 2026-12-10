@@ -287,8 +287,11 @@ export class FloatingImagesScene implements AttractScene {
       el.style.willChange = 'transform';
 
       if (this.hoverBehavior !== 'none') {
+        el.style.pointerEvents = 'auto';
         el.addEventListener('pointerenter', this.onItemPointerEnter, { passive: true });
         el.addEventListener('pointerleave', this.onItemPointerLeave, { passive: true });
+      } else {
+        el.style.pointerEvents = 'none';
       }
 
       return {
