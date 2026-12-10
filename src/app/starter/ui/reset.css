@@ -1,0 +1,61 @@
+/**
+ *
+ * spaceface reset
+ *
+ */
+
+* {
+    box-sizing: border-box;
+}
+
+::before,
+::after {
+    box-sizing: inherit;
+}
+
+body,
+header,
+nav,
+main,
+section,
+article,
+footer,
+p,
+ul,
+li,
+h1,
+h2,
+h3,
+h4 {
+    margin: 0;
+    padding: 0;
+}
+
+img,
+picture,
+video,
+canvas,
+svg {
+    display: block;
+    max-inline-size: 100%;
+}
+
+ul {
+    list-style: none;
+}
+
+/* 5. Inherit fonts for form elements
+input,
+button,
+textarea,
+select {
+  font: inherit;
+}
+*/
+
+
+button {
+    /* https://www.youtube.com/shorts/4B_4WLpbyp8 */
+    /* OS high contrast mode does not mess up hover states */
+    outline-color: transparent;
+}
