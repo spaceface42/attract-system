@@ -1,0 +1,84 @@
+<style>
+  .html-ss-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    user-select: none;
+  }
+
+  .html-ss-slide {
+    position: absolute;
+    inset: -8%;
+    width: 116%;
+    height: 116%;
+    object-fit: cover;
+    opacity: 0;
+    animation: htmlSlideCycle 18s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .html-ss-slide:nth-child(1) {
+    animation-delay: 0s;
+  }
+  .html-ss-slide:nth-child(2) {
+    animation-delay: 6s;
+  }
+  .html-ss-slide:nth-child(3) {
+    animation-delay: 12s;
+  }
+
+  .html-ss-caption {
+    position: absolute;
+    bottom: 28px;
+    left: 32px;
+    z-index: 2;
+    padding: 8px 16px;
+    border-radius: 99px;
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f0f4f8;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+    backdrop-filter: blur(8px);
+  }
+
+  @keyframes htmlSlideCycle {
+    0% {
+      opacity: 0;
+      transform: scale(1) translate(0%, 0%);
+    }
+    8% {
+      opacity: 1;
+    }
+    33% {
+      opacity: 1;
+    }
+    41% {
+      opacity: 0;
+      transform: scale(1.12) translate(-2.5%, -1.5%);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1) translate(0%, 0%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .html-ss-slide {
+      animation: none;
+    }
+    .html-ss-slide:nth-child(1) {
+      opacity: 1;
+    }
+  }
+</style>
+
+<div class="html-ss-stage">
+  <img class="html-ss-slide" src="https://picsum.photos/id/1015/1920/1080" alt="" />
+  <img class="html-ss-slide" src="https://picsum.photos/id/1018/1920/1080" alt="" />
+  <img class="html-ss-slide" src="https://picsum.photos/id/1036/1920/1080" alt="" />
+  <div class="html-ss-caption">HTML Partial Slideshow · Move pointer to exit</div>
+</div>

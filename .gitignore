@@ -1,0 +1,9 @@
+# Node & TypeScript build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# macOS Finder metadata
+.DS_Store
+
+public/

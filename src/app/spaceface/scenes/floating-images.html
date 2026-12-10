@@ -1,0 +1,47 @@
+<style>
+  .floating-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.3);
+  }
+
+  .floating-card {
+    width: clamp(140px, 18vw, 240px);
+    aspect-ratio: 1;
+    margin: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    user-select: none;
+    contain: layout style paint;
+  }
+
+  .floating-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+</style>
+
+<div class="floating-stage">
+  <figure class="floating-card" data-floating-item>
+    <img src="./floatingimages/a.svg" alt="Mountain valley" />
+  </figure>
+  <figure class="floating-card" data-floating-item>
+    <img src="./floatingimages/b.svg" alt="Alpine ridge" />
+  </figure>
+  <figure class="floating-card" data-floating-item>
+    <img src="./floatingimages/c.svg" alt="Snowy peaks" />
+  </figure>
+  <figure class="floating-card" data-floating-item>
+    <img src="./floatingimages/d.svg" alt="Misty forest" />
+  </figure>
+  <figure class="floating-card" data-floating-item>
+    <img src="./floatingimages/e.svg" alt="Coastal cliffs" />
+  </figure>
+</div>
