@@ -7,5 +7,57 @@
 </head>
 <body>
     starter
+
+
+<!-- Core Web Component -->
+<attract-mode id="attract" timeout="5000" fade-ms="600" mount-timeout="5000"></attract-mode>
+
+<!-- Compiled TypeScript Entrypoint -->
+<script type="module" src="./dist/app/starter/boot.js"></script>
+
+<template id="attract-mode-template">
+  <style>
+    :host {
+      --fade-duration: 600ms;
+      position: fixed;
+      inset: 0;
+      background: var(--attract-background, transparent);
+      z-index: 9999;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity var(--fade-duration) ease, visibility 0s linear var(--fade-duration);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    :host(.active) {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      cursor: none;
+      transition: opacity var(--fade-duration) ease, visibility 0s linear 0s;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :host, :host(.active) {
+        transition: none;
+      }
+    }
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+    }
+  </style>
+  <div id="stage" part="stage" tabindex="-1" role="region" aria-label="Ambient Attract Screen"></div>
+</template>
+
+
+
 </body>
 </html>

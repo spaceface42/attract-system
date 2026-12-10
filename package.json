@@ -6,9 +6,9 @@
   "scripts": {
     "clean": "rm -rf public",
     "build:ts": "tsc",
-    "build:spaceface": "npm run clean && npm run build:ts && cp src/app/spaceface/index.html public/index.html && mkdir -p public/scenes && cp -R src/app/spaceface/scenes/. public/scenes/",
-    "build:starter": "npm run clean && npm run build:ts && cp src/app/starter/index.html public/index.html",
-    "build:cursor": "npm run clean && npm run build:ts && cp src/app/cursor/index.html public/index.html",
+    "build:spaceface": "npm run clean && npm run build:ts && cp src/app/spaceface/index.html public/index.html && node bin/copy-dir.mjs src/app/spaceface/scenes public/scenes",
+    "build:starter": "npm run clean && npm run build:ts && cp src/app/starter/index.html public/index.html && node bin/copy-dir.mjs src/app/starter/scenes public/scenes",
+    "build:cursor": "npm run clean && npm run build:ts && cp src/app/cursor/index.html public/index.html && node bin/copy-dir.mjs src/app/cursor/scenes public/scenes",
     "start:spaceface": "npm run build:spaceface && npm run serve",
     "start:starter": "npm run build:starter && npm run serve",
     "start:cursor": "npm run build:cursor && npm run serve",

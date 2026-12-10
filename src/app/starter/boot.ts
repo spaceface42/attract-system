@@ -1,62 +1,60 @@
 import '../../os/attract-mode.js';
-import '../../os/ascii-cursor.js';
 import type { AttractModeElement } from '../../os/attract-mode.js';
-import type { AsciiCursor } from '../../os/ascii-cursor.js';
-import { DebugScene } from '../../scenes/debug-scene.js';
+import { FloatingImagesScene } from '../../scenes/floating-images-scene.js';
+import { createHtmlPartialScene } from '../../scenes/html-partial-scene.js';
 
-const app = document.getElementById('app') as HTMLElement | null;
+const ATTRACT_CONFIG = {
+  elementId: 'attract',
+  idleTimeoutMs: 5000,
+  fadeDurationMs: 600,
+  mountTimeoutMs: 5000,
+  manualEnterDelayMs: 60,
+} as const;
 
-// Resolve existing <attract-mode> or create and append one if missing
-const attract: AttractModeElement = (() => {
-  const existing = document.getElementById('attract') as AttractModeElement | null;
+const FLOATING_IMAGES_CONFIG = {
+  partialPath: './scenes/screensaver/floatingimages.html',
+  baseSpeed: 46,
+  initialDistribution: 'gaussian' as const,
+  repulsionPadding: 28,
+  repulsionStrength: 36,
+};
+
+function resolveAttractElement(): AttractModeElement {
+  const existing = document.getElementById(ATTRACT_CONFIG.elementId) as AttractModeElement | null;
   if (existing) return existing;
 
-  const created = document.createElement('attract-mode') as AttractModeElement;
-  created.id = 'attract';
-  created.setAttribute('timeout', '5000');
-  created.setAttribute('fade-ms', '600');
-  created.setAttribute('mount-timeout', '5000');
-  document.body.appendChild(created);
-  return created;
-})();
+  const element = document.createElement('attract-mode') as AttractModeElement;
+  element.id = ATTRACT_CONFIG.elementId;
+  element.setAttribute('timeout', String(ATTRACT_CONFIG.idleTimeoutMs));
+  element.setAttribute('fade-ms', String(ATTRACT_CONFIG.fadeDurationMs));
+  element.setAttribute('mount-timeout', String(ATTRACT_CONFIG.mountTimeoutMs));
+  document.body.appendChild(element);
+  return element;
+}
 
-// Resolve existing <ascii-cursor> or create and append one if missing
-const cursor: AsciiCursor = (() => {
-  const existing = document.querySelector<AsciiCursor>('ascii-cursor');
-  if (existing) return existing;
+const pageContent = document.getElementById('app');
+const attractElement = resolveAttractElement();
 
-  const created = document.createElement('ascii-cursor') as AsciiCursor;
-  document.body.appendChild(created);
-  return created;
-})();
-
-cursor.configure({
-  glyphColor: '#0284c7',
-  blendMode: 'multiply'
+const floatingImagesScene = new FloatingImagesScene({
+  innerScene: createHtmlPartialScene(FLOATING_IMAGES_CONFIG.partialPath),
+  baseSpeed: FLOATING_IMAGES_CONFIG.baseSpeed,
+  initialDistribution: FLOATING_IMAGES_CONFIG.initialDistribution,
+  repulsionPadding: FLOATING_IMAGES_CONFIG.repulsionPadding,
+  repulsionStrength: FLOATING_IMAGES_CONFIG.repulsionStrength,
 });
 
-// Attach initial scene plugin
-attract.setScene(
-  new DebugScene({
-    title: 'STARTER STAGE READY',
-    accentColor: '#0284c7',
-    showGrid: true
-  })
-);
+attractElement.setScene(floatingImagesScene);
 
-// Sync page interactivity and pointer trail with attract mode state
-attract.signal.subscribe((isActive) => {
-  if (app) app.inert = isActive;
-
-  if (isActive) {
-    cursor.setAttribute('disabled', '');
-  } else {
-    cursor.removeAttribute('disabled');
+attractElement.signal.subscribe((isAttractActive) => {
+  if (pageContent) {
+    pageContent.inert = isAttractActive;
   }
 });
 
-// Optional manual trigger button
-document.getElementById('enter-btn')?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  setTimeout(() => void attract.enter(), 60);
+const enterButton = document.getElementById('enter-btn');
+enterButton?.addEventListener('click', (event) => {
+  event.stopPropagation();
+  window.setTimeout(() => {
+    void attractElement.enter();
+  }, ATTRACT_CONFIG.manualEnterDelayMs);
 });
