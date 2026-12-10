@@ -564,7 +564,7 @@ export class AttractModeElement extends HTMLElement {
     );
   }
 
-  async exit(): Promise<void> {
+async exit(): Promise<void> {
     if (!this.isActive) return;
 
     this.operationId += 1;
@@ -609,7 +609,6 @@ export class AttractModeElement extends HTMLElement {
       }
     }, delay);
   }
-  
 
   override addEventListener<K extends keyof AttractEventMap>(
     type: K,
