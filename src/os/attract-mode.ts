@@ -581,9 +581,7 @@ export class AttractModeElement extends HTMLElement {
     this.classList.remove('active');
     this.resetIdleTimer();
 
-    if (this.previousFocus && document.contains(this.previousFocus)) {
-      this.previousFocus.focus({ preventScroll: true });
-    }
+    const focusTarget = this.previousFocus;
     this.previousFocus = null;
 
     this.dispatchEvent(
@@ -592,6 +590,10 @@ export class AttractModeElement extends HTMLElement {
         detail: null
       })
     );
+
+    if (focusTarget && document.contains(focusTarget)) {
+      focusTarget.focus({ preventScroll: true });
+    }
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const delay = reducedMotion ? 0 : this.fadeMs + 50;
@@ -607,6 +609,7 @@ export class AttractModeElement extends HTMLElement {
       }
     }, delay);
   }
+  
 
   override addEventListener<K extends keyof AttractEventMap>(
     type: K,
