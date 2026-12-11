@@ -26,3 +26,18 @@ fs.cpSync(appSrcDir, publicDir, {
   recursive: true,
   filter: (src) => !src.endsWith('.ts') && !src.endsWith('.tsx')
 });
+
+const indexPath = path.join(publicDir, 'index.html');
+const indexHtml = fs.readFileSync(indexPath, 'utf8');
+const moduleMatch = indexHtml.match(/<script[^>]+type=["']module["'][^>]+src=["']([^"']+)["']/i);
+
+if (!moduleMatch) {
+  throw new Error(`No module entrypoint found in ${indexPath}`);
+}
+
+const entrypoint = path.resolve(publicDir, moduleMatch[1]);
+if (!fs.existsSync(entrypoint)) {
+  throw new Error(`Missing compiled entrypoint: ${entrypoint}`);
+}
+
+console.log(`Built ${appName}: ${path.relative(process.cwd(), indexPath)} → ${moduleMatch[1]}`);

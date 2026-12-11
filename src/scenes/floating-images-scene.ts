@@ -49,12 +49,12 @@ export class FloatingImagesScene implements AttractScene {
   constructor(options: FloatingImagesSceneOptions) {
     this.innerScene = options.innerScene;
     this.itemSelector = options.itemSelector ?? '[data-floating-item]';
-    this.baseSpeed = options.baseSpeed ?? 46;
+    this.baseSpeed = nonNegativeFinite(options.baseSpeed, 46);
     this.hoverBehavior = options.hoverBehavior ?? 'none';
-    this.hoverSlowMultiplier = options.hoverSlowMultiplier ?? 0.2;
-    this.initialDistribution = options.initialDistribution ?? 'gaussian';
-    this.repulsionPadding = options.repulsionPadding ?? 28;
-    this.repulsionStrength = options.repulsionStrength ?? 36;
+    this.hoverSlowMultiplier = clamp(nonNegativeFinite(options.hoverSlowMultiplier, 0.2), 0, 1);
+    this.initialDistribution = options.initialDistribution === 'random' ? 'random' : 'gaussian';
+    this.repulsionPadding = nonNegativeFinite(options.repulsionPadding, 28);
+    this.repulsionStrength = nonNegativeFinite(options.repulsionStrength, 36);
   }
 
   async mount(stage: HTMLElement, signal: AbortSignal): Promise<void> {
@@ -250,14 +250,11 @@ export class FloatingImagesScene implements AttractScene {
   ): MotionItem[] {
     const useGaussian = this.initialDistribution === 'gaussian';
     const placedCenters: Array<{ x: number; y: number }> = [];
-    const maxX = Math.max(0, bounds.width);
 
     return nodes.map((el, index) => {
       const rect = el.getBoundingClientRect();
       const width = Math.max(28, Math.round(rect.width || 48));
       const height = Math.max(28, Math.round(rect.height || 48));
-      const itemMaxX = Math.max(0, maxX - width);
-      const itemMaxY = Math.max(0, bounds.height - height);
 
       let x = 0;
       let y = 0;
@@ -272,11 +269,13 @@ export class FloatingImagesScene implements AttractScene {
         });
         x = pos.x;
         y = pos.y;
-        placedCenters.push({ x: x + width * 0.5, y: y + height * 0.5 });
       } else {
-        x = randomBetween(0, itemMaxX);
-        y = randomBetween(0, itemMaxY);
+        const pos = pickSeparatedRandomPosition(width, height, bounds, placedCenters);
+        x = pos.x;
+        y = pos.y;
       }
+
+      placedCenters.push({ x: x + width * 0.5, y: y + height * 0.5 });
 
       const lane = index % 4;
       const baseAngleDeg = lane === 0 ? -38 : lane === 1 ? 142 : lane === 2 ? -58 : 122;
@@ -325,4 +324,42 @@ export class FloatingImagesScene implements AttractScene {
       this.hoveredItem = null;
     }
   };
+}
+
+export function pickSeparatedRandomPosition(
+  width: number,
+  height: number,
+  bounds: { width: number; height: number },
+  placedCenters: ReadonlyArray<{ x: number; y: number }>
+): { x: number; y: number } {
+  const maxX = Math.max(0, bounds.width - width);
+  const maxY = Math.max(0, bounds.height - height);
+  const minDistance = Math.max(18, Math.min(width, height) * 0.9);
+  let best = { x: 0, y: 0 };
+  let bestDistance = -1;
+
+  for (let attempt = 0; attempt < 48; attempt += 1) {
+    const x = randomBetween(0, maxX);
+    const y = randomBetween(0, maxY);
+    const center = { x: x + width * 0.5, y: y + height * 0.5 };
+    const nearestDistance = placedCenters.length === 0
+      ? Number.POSITIVE_INFINITY
+      : Math.min(
+          ...placedCenters.map((point) =>
+            Math.hypot(point.x - center.x, point.y - center.y)
+          )
+        );
+
+    if (nearestDistance > bestDistance) {
+      best = { x, y };
+      bestDistance = nearestDistance;
+    }
+    if (nearestDistance >= minDistance) return { x, y };
+  }
+
+  return best;
+}
+
+function nonNegativeFinite(value: number | undefined, fallback: number): number {
+  return value !== undefined && Number.isFinite(value) && value >= 0 ? value : fallback;
 }

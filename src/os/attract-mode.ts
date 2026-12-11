@@ -12,6 +12,7 @@ export interface ReadonlySignal<T> {
 }
 
 export type SceneErrorPhase = 'mount' | 'resize' | 'unmount';
+export type AttractLifecycleState = 'disconnected' | 'idle' | 'mounting' | 'active' | 'exiting';
 
 export interface AttractEventMap {
   'attract:start': CustomEvent<{ wakeLockAcquired: boolean }>;
@@ -22,21 +23,63 @@ export interface AttractEventMap {
     phase: SceneErrorPhase;
     error: unknown;
     scene: AttractScene | null;
+    sceneName: string | null;
   }>;
 }
 
 const DEFAULT_TEMPLATE_ID = 'attract-mode-template';
+const DEFAULT_STAGE_MARKUP = `
+  <style>
+    :host {
+      --fade-duration: 600ms;
+      position: fixed;
+      inset: 0;
+      background: var(--attract-background, transparent);
+      z-index: 9999;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity var(--fade-duration) ease, visibility 0s linear var(--fade-duration);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    :host(.active) {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      cursor: none;
+      transition: opacity var(--fade-duration) ease, visibility 0s linear 0s;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :host, :host(.active) { transition: none; }
+    }
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+    }
+  </style>
+  <div id="stage" part="stage" tabindex="-1" role="region" aria-label="Ambient Attract Screen"></div>
+`;
 
 export class AttractModeElement extends HTMLElement {
-  // ... rest of AttractModeElement unchanged ...
   static get observedAttributes(): string[] {
     return ['timeout', 'fade-ms', 'disabled', 'ignore-media', 'template-id'];
   }
 
   private readonly _signal: ReadonlySignal<boolean>;
   private stage: HTMLDivElement | null = null;
+  private templateRefreshPending = false;
 
   private scene: AttractScene | null = null;
+  private sceneMounted = false;
+  private lifecycleState: AttractLifecycleState = 'disconnected';
   private isActive = false;
   private operationId = 0;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
@@ -86,11 +129,11 @@ export class AttractModeElement extends HTMLElement {
 
     const templateId = this.getAttribute('template-id') || DEFAULT_TEMPLATE_ID;
     const tpl = document.getElementById(templateId);
-    if (!(tpl instanceof HTMLTemplateElement)) {
-      throw new Error(`[attract-mode] Missing <template id="${templateId}"> in HTML`);
-    }
-
-    shadow.replaceChildren(tpl.content.cloneNode(true));
+    shadow.replaceChildren(
+      tpl instanceof HTMLTemplateElement
+        ? tpl.content.cloneNode(true)
+        : this.createDefaultStage()
+    );
 
     const stageEl = shadow.getElementById('stage');
     if (!(stageEl instanceof HTMLDivElement)) {
@@ -101,20 +144,30 @@ export class AttractModeElement extends HTMLElement {
     return stageEl;
   }
 
+  private createDefaultStage(): DocumentFragment {
+    const template = document.createElement('template');
+    template.innerHTML = DEFAULT_STAGE_MARKUP;
+    return template.content.cloneNode(true) as DocumentFragment;
+  }
+
   get signal(): ReadonlySignal<boolean> {
     return this._signal;
   }
 
+  get state(): AttractLifecycleState {
+    return this.lifecycleState;
+  }
+
   get timeout(): number {
-    return Number(this.getAttribute('timeout')) || 10000;
+    return readNonNegativeNumber(this.getAttribute('timeout'), 10000);
   }
 
   get fadeMs(): number {
-    return Number(this.getAttribute('fade-ms')) || 600;
+    return readNonNegativeNumber(this.getAttribute('fade-ms'), 600);
   }
 
   get mountTimeout(): number {
-    return Number(this.getAttribute('mount-timeout')) || 5000;
+    return readNonNegativeNumber(this.getAttribute('mount-timeout'), 5000);
   }
 
   get disabled(): boolean {
@@ -130,6 +183,13 @@ export class AttractModeElement extends HTMLElement {
   }
 
   private get _isBlocked(): boolean {
+    if (!this.hasAttribute('ignore-media')) {
+      for (const media of this.activeMedia) {
+        if (!media.isConnected || media.paused || media.ended) {
+          this.activeMedia.delete(media);
+        }
+      }
+    }
     const mediaBlocked = !this.hasAttribute('ignore-media') && this.activeMedia.size > 0;
     return this.disabled || mediaBlocked || this.isIframeFocused;
   }
@@ -143,8 +203,14 @@ export class AttractModeElement extends HTMLElement {
       this.resetIdleTimer();
     }
     if (name === 'fade-ms') {
-      const duration = Number(newVal) || 600;
+      const duration = readNonNegativeNumber(newVal, 600);
       this.style.setProperty('--fade-duration', `${duration}ms`);
+    }
+    if (name === 'template-id' && !this.isActive) {
+      this.stage = null;
+      this.shadowRoot?.replaceChildren();
+    } else if (name === 'template-id') {
+      this.templateRefreshPending = true;
     }
     if (name === 'disabled' || name === 'ignore-media') {
       this._syncBlockedState();
@@ -152,6 +218,7 @@ export class AttractModeElement extends HTMLElement {
   }
 
   connectedCallback(): void {
+    this.lifecycleState = 'idle';
     this._ensureStage();
     this.style.setProperty('--fade-duration', `${this.fadeMs}ms`);
     this.abortController = new AbortController();
@@ -164,6 +231,7 @@ export class AttractModeElement extends HTMLElement {
     const wasActive = this.isActive;
     this.operationId += 1;
     this.isActive = false;
+    this.lifecycleState = 'disconnected';
 
     if (this.idleTimer !== null) {
       clearTimeout(this.idleTimer);
@@ -186,6 +254,7 @@ export class AttractModeElement extends HTMLElement {
     this.activeMedia.clear();
     this.isIframeFocused = false;
     this.previousFocus = null;
+    this.templateRefreshPending = false;
     this.abortController?.abort();
     this.abortController = null;
 
@@ -208,7 +277,11 @@ export class AttractModeElement extends HTMLElement {
     this.scene = scene;
     if (this.isActive && this.scene) {
       this.operationId += 1;
-      void this._mountCurrentScene(this.operationId);
+      this.lifecycleState = 'mounting';
+      const opId = this.operationId;
+      void this._mountCurrentScene(opId).then(() => {
+        if (this.isCurrentOperation(opId)) this.lifecycleState = 'active';
+      });
     }
   }
 
@@ -265,6 +338,7 @@ export class AttractModeElement extends HTMLElement {
     }, this.mountTimeout);
 
     try {
+      this.sceneMounted = true;
       await scene.mount(stage, signal);
       if (
         timedOut ||
@@ -301,7 +375,7 @@ export class AttractModeElement extends HTMLElement {
 
     if (!this.stage) return;
 
-    if (!this.scene) {
+    if (!this.scene || !this.sceneMounted) {
       this.stage.replaceChildren();
       return;
     }
@@ -311,6 +385,7 @@ export class AttractModeElement extends HTMLElement {
     } catch (error) {
       this._reportSceneError('unmount', error);
     } finally {
+      this.sceneMounted = false;
       this.stage.replaceChildren();
     }
   }
@@ -320,7 +395,12 @@ export class AttractModeElement extends HTMLElement {
     this.dispatchEvent(
       new CustomEvent('attract:error', {
         bubbles: true,
-        detail: { phase, error, scene: this.scene }
+        detail: {
+          phase,
+          error,
+          scene: this.scene,
+          sceneName: this.scene?.constructor.name || null
+        }
       })
     );
   }
@@ -495,6 +575,7 @@ export class AttractModeElement extends HTMLElement {
     const stage = this._ensureStage();
     const opId = ++this.operationId;
     this.isActive = true;
+    this.lifecycleState = 'mounting';
     this.lastPointer = null;
 
     if (this.idleTimer !== null) {
@@ -535,6 +616,7 @@ export class AttractModeElement extends HTMLElement {
 
     this._startObservingResize();
     this.classList.add('active');
+    this.lifecycleState = 'active';
     stage.focus({ preventScroll: true });
 
     this.dispatchEvent(
@@ -550,6 +632,7 @@ export class AttractModeElement extends HTMLElement {
 
     this.operationId += 1;
     this.isActive = false;
+    this.lifecycleState = 'exiting';
     this.lastActivityCheck = performance.now();
 
     this._stopObservingResize();
@@ -587,6 +670,12 @@ export class AttractModeElement extends HTMLElement {
       this.exitTimer = null;
       if (!this.isActive) {
         this._safeUnmount();
+        if (this.templateRefreshPending) {
+          this.stage = null;
+          this.shadowRoot?.replaceChildren();
+          this.templateRefreshPending = false;
+        }
+        this.lifecycleState = 'idle';
       }
     }, delay);
   }
@@ -638,4 +727,9 @@ declare global {
   interface HTMLElementTagNameMap {
     'attract-mode': AttractModeElement;
   }
+}
+
+function readNonNegativeNumber(value: string | null, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
 }

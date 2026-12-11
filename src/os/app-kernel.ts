@@ -22,7 +22,7 @@ export interface AttractAppConfig {
   scenes: Record<string, AttractScene>;
   /** Key in `scenes` to mount initially */
   initialScene: string;
-  /** Optional pointer trail config; pass `false` to disable */
+  /** Configures an existing pointer trail; pass `false` to leave it disabled */
   cursor?: Partial<AsciiCursorConfig> | false;
   /** Hide the page cursor trail automatically while attract mode is active (default: true) */
   hideCursorInAttract?: boolean;
@@ -58,8 +58,8 @@ export function bootAttractApp(config: AttractAppConfig): BootedApp {
     attract.toggleAttribute('ignore-media', config.ignoreMedia);
   }
 
-  const cursor = document.querySelector<AsciiCursor>(config.cursorSelector ?? 'ascii-cursor');
   const cursorEnabled = config.cursor !== false;
+  const cursor = document.querySelector<AsciiCursor>(config.cursorSelector ?? 'ascii-cursor');
 
   if (cursor) {
     if (!cursorEnabled) {

@@ -9,8 +9,14 @@ export function loadImage(src: string, signal?: AbortSignal): Promise<HTMLImageE
     }
 
     const img = new Image();
+    const cleanup = (): void => {
+      signal?.removeEventListener('abort', onAbort);
+      img.onload = null;
+      img.onerror = null;
+    };
     const onAbort = (): void => {
       img.src = '';
+      cleanup();
       reject(new DOMException('Aborted', 'AbortError'));
     };
 
@@ -19,16 +25,21 @@ export function loadImage(src: string, signal?: AbortSignal): Promise<HTMLImageE
     img.onload = async () => {
       try {
         await img.decode();
-        signal?.removeEventListener('abort', onAbort);
+        if (signal?.aborted) {
+          cleanup();
+          reject(new DOMException('Aborted', 'AbortError'));
+          return;
+        }
+        cleanup();
         resolve(img);
       } catch (err) {
-        signal?.removeEventListener('abort', onAbort);
+        cleanup();
         reject(err);
       }
     };
 
     img.onerror = () => {
-      signal?.removeEventListener('abort', onAbort);
+      cleanup();
       reject(new Error(`Failed to load image: ${src}`));
     };
 

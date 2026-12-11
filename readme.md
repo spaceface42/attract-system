@@ -84,7 +84,7 @@ attract-system/
 
 ## Quick Start
 
-Both `<attract-mode>` and `<ascii-cursor>` can either be declared in HTML or created and appended dynamically in `boot.ts` if omitted. `<attract-mode>` clones its Shadow DOM stage from `<template id="attract-mode-template">` in your HTML so all markup and styles stay out of TypeScript:
+`<attract-mode>` can be declared in HTML or created dynamically. `<ascii-cursor>` is opt-in: it is used only when the HTML contains the element, or when an app explicitly creates it in `boot.ts`. `<attract-mode>` uses `<template id="attract-mode-template">` when present; otherwise it creates a transparent built-in stage so dynamic bootstrapping still works. Use a template when an app needs custom overlay styling:
 
 ```html
 <template id="attract-mode-template">
@@ -180,7 +180,7 @@ attract.signal.subscribe((isActive) => {
 | `timeout` | `attract.timeout` (`number`) | `10000` | Inactivity duration in ms before entering attract mode. |
 | `fade-ms` | `attract.fadeMs` (`number`) | `600` | CSS opacity fade-in / fade-out duration in ms. |
 | `mount-timeout` | `attract.mountTimeout` (`number`) | `5000` | Max ms allowed for an async `mount()` before aborting and emitting `attract:error`. |
-| `template-id` | — | `'attract-mode-template'` | ID of the `<template>` element cloned into Shadow DOM for `#stage`. |
+| `template-id` | — | `'attract-mode-template'` | Optional ID of the `<template>` element cloned into Shadow DOM for `#stage`; a built-in transparent stage is used when it is missing. |
 | `disabled` | `attract.disabled` (`boolean`) | `false` | Disables idle tracking and exits immediately if active. |
 | `ignore-media` | — | `false` | When present, allows attract mode to trigger while `<video>` or `<audio>` is playing. |
 
@@ -191,6 +191,7 @@ attract.signal.subscribe((isActive) => {
 * **`attract.exit(): Promise<void>`**: Manually exits attract mode (releases `ScreenWakeLock`, disconnects `ResizeObserver`, restores previous focus, fades out, and unmounts the scene after the transition).
 * **`attract.resetIdleTimer(): void`**: Resets the inactivity countdown.
 * **`attract.signal: ReadonlySignal<boolean>`**: Read-only reactive view of the active state (`attract.signal.value` and `attract.signal.subscribe(fn)`).
+* **`attract.state`**: Lifecycle state: `disconnected`, `idle`, `mounting`, `active`, or `exiting`.
 
 ### Custom Events
 
@@ -200,7 +201,7 @@ attract.signal.subscribe((isActive) => {
 | `attract:stop` | `null` | User input detected (`>10px` pointer move, click, key, wheel), tab hidden, or `exit()` called. |
 | `attract:resize` | `{ width: number, height: number }` | Stage dimensions changed while attract mode is active. |
 | `attract:visibility` | `{ hidden: boolean }` | Document visibility state changed (`visibilitychange`). |
-| `attract:error` | `{ phase: 'mount' \| 'resize' \| 'unmount', error: unknown, scene: AttractScene \| null }` | A scene plugin threw an error or exceeded `mount-timeout`. |
+| `attract:error` | `{ phase: 'mount' \| 'resize' \| 'unmount', error: unknown, scene: AttractScene \| null, sceneName: string \| null }` | A scene plugin threw an error or exceeded `mount-timeout`. |
 
 ---
 
