@@ -1,3 +1,5 @@
+export { loadImage } from './assets.js';
+
 export interface AttractScene {
   mount(stage: HTMLElement, signal: AbortSignal): void | Promise<void>;
   resize?(width: number, height: number): void;
@@ -25,47 +27,10 @@ export interface AttractEventMap {
 
 const DEFAULT_TEMPLATE_ID = 'attract-mode-template';
 
-/**
- * Loads and decodes an image off the main thread, aborting cleanly if signal fires.
- */
-export function loadImage(src: string, signal?: AbortSignal): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new DOMException('Aborted', 'AbortError'));
-      return;
-    }
-
-    const img = new Image();
-    const onAbort = (): void => {
-      img.src = '';
-      reject(new DOMException('Aborted', 'AbortError'));
-    };
-
-    signal?.addEventListener('abort', onAbort, { once: true });
-
-    img.onload = async () => {
-      try {
-        await img.decode();
-        signal?.removeEventListener('abort', onAbort);
-        resolve(img);
-      } catch (err) {
-        signal?.removeEventListener('abort', onAbort);
-        reject(err);
-      }
-    };
-
-    img.onerror = () => {
-      signal?.removeEventListener('abort', onAbort);
-      reject(new Error(`Failed to load image: ${src}`));
-    };
-
-    img.src = src;
-  });
-}
-
 export class AttractModeElement extends HTMLElement {
+  // ... rest of AttractModeElement unchanged ...
   static get observedAttributes(): string[] {
-    return ['fade-ms', 'disabled', 'ignore-media', 'template-id'];
+    return ['timeout', 'fade-ms', 'disabled', 'ignore-media', 'template-id'];
   }
 
   private readonly _signal: ReadonlySignal<boolean>;
@@ -174,6 +139,9 @@ export class AttractModeElement extends HTMLElement {
   }
 
   attributeChangedCallback(name: string, _oldVal: string | null, newVal: string | null): void {
+    if (name === 'timeout' && !this.isActive) {
+      this.resetIdleTimer();
+    }
     if (name === 'fade-ms') {
       const duration = Number(newVal) || 600;
       this.style.setProperty('--fade-duration', `${duration}ms`);
@@ -193,6 +161,7 @@ export class AttractModeElement extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    const wasActive = this.isActive;
     this.operationId += 1;
     this.isActive = false;
 
@@ -213,20 +182,32 @@ export class AttractModeElement extends HTMLElement {
 
     this._stopObservingResize();
     this._safeUnmount();
+    this.classList.remove('active');
     this.activeMedia.clear();
     this.isIframeFocused = false;
     this.previousFocus = null;
     this.abortController?.abort();
     this.abortController = null;
+
+    if (wasActive) {
+      this.dispatchEvent(
+        new CustomEvent('attract:stop', {
+          bubbles: true,
+          detail: null
+        })
+      );
+    }
   }
 
   setScene(scene: AttractScene | null): void {
-    if (this.isActive) {
-      this.operationId += 1;
-      this._safeUnmount();
+    if (this.exitTimer !== null) {
+      clearTimeout(this.exitTimer);
+      this.exitTimer = null;
     }
+    this._safeUnmount();
     this.scene = scene;
     if (this.isActive && this.scene) {
+      this.operationId += 1;
       void this._mountCurrentScene(this.operationId);
     }
   }
@@ -548,7 +529,7 @@ export class AttractModeElement extends HTMLElement {
     this._safeUnmount();
     await this._mountCurrentScene(opId);
     if (!this.isCurrentOperation(opId)) {
-      this._safeUnmount();
+      if (!this.isActive) this._safeUnmount();
       return;
     }
 
@@ -564,18 +545,12 @@ export class AttractModeElement extends HTMLElement {
     );
   }
 
-async exit(): Promise<void> {
+  async exit(): Promise<void> {
     if (!this.isActive) return;
 
     this.operationId += 1;
     this.isActive = false;
     this.lastActivityCheck = performance.now();
-
-    const pendingWakeLock = this.wakeLock;
-    this.wakeLock = null;
-    if (pendingWakeLock) {
-      await pendingWakeLock.release().catch(() => {});
-    }
 
     this._stopObservingResize();
     this.classList.remove('active');
@@ -591,8 +566,14 @@ async exit(): Promise<void> {
       })
     );
 
-    if (focusTarget && document.contains(focusTarget)) {
+    if (focusTarget && focusTarget.isConnected) {
       focusTarget.focus({ preventScroll: true });
+    }
+
+    const pendingWakeLock = this.wakeLock;
+    this.wakeLock = null;
+    if (pendingWakeLock) {
+      void pendingWakeLock.release().catch(() => {});
     }
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

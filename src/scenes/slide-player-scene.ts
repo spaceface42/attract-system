@@ -1,4 +1,5 @@
 import type { AttractScene } from '../os/attract-mode.js';
+// import { loadImage } from '../os/assets.js';
 
 export interface SlidePlayerSceneOptions {
   /** Base scene that renders the slide player markup into stage */

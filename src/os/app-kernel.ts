@@ -6,6 +6,8 @@ import type { AsciiCursor, AsciiCursorConfig } from './ascii-cursor.js';
 export interface AttractAppConfig {
   /** Selector for <attract-mode> host element (default: '#attract') */
   attractSelector?: string;
+  /** Create and append <attract-mode> if missing from HTML (default: true) */
+  autoCreateAttract?: boolean;
   /** Selector for optional <ascii-cursor> overlay (default: 'ascii-cursor') */
   cursorSelector?: string;
   /** Idle timeout in ms before entering attract mode */
@@ -20,9 +22,11 @@ export interface AttractAppConfig {
   scenes: Record<string, AttractScene>;
   /** Key in `scenes` to mount initially */
   initialScene: string;
-  /** Optional pointer trail config; omit or pass false to disable */
+  /** Optional pointer trail config; pass `false` to disable */
   cursor?: Partial<AsciiCursorConfig> | false;
-  /** Optional lifecycle hook called whenever attract mode enters or exits */
+  /** Hide the page cursor trail automatically while attract mode is active (default: true) */
+  hideCursorInAttract?: boolean;
+  /** Optional lifecycle hook called immediately with current state and on every enter/exit */
   onAttractStateChange?: (isActive: boolean, attract: AttractModeElement) => void;
 }
 
@@ -33,11 +37,16 @@ export interface BootedApp {
 }
 
 export function bootAttractApp(config: AttractAppConfig): BootedApp {
-  const attract = document.querySelector<AttractModeElement>(
-    config.attractSelector ?? '#attract'
-  );
+  const selector = config.attractSelector ?? '#attract';
+  let attract = document.querySelector<AttractModeElement>(selector);
+
   if (!attract) {
-    throw new Error(`Missing <attract-mode> element (${config.attractSelector ?? '#attract'})`);
+    if (config.autoCreateAttract === false) {
+      throw new Error(`Missing <attract-mode> element (${selector})`);
+    }
+    attract = document.createElement('attract-mode');
+    if (selector.startsWith('#')) attract.id = selector.slice(1);
+    document.body.appendChild(attract);
   }
 
   if (config.timeoutMs !== undefined) attract.setAttribute('timeout', String(config.timeoutMs));
@@ -45,31 +54,46 @@ export function bootAttractApp(config: AttractAppConfig): BootedApp {
   if (config.mountTimeoutMs !== undefined) {
     attract.setAttribute('mount-timeout', String(config.mountTimeoutMs));
   }
-  if (config.ignoreMedia) attract.setAttribute('ignore-media', '');
+  if (config.ignoreMedia !== undefined) {
+    attract.toggleAttribute('ignore-media', config.ignoreMedia);
+  }
 
   const cursor = document.querySelector<AsciiCursor>(config.cursorSelector ?? 'ascii-cursor');
+  const cursorEnabled = config.cursor !== false;
+
   if (cursor) {
-    if (config.cursor === false) {
+    if (!cursorEnabled) {
       cursor.setAttribute('disabled', '');
-    } else if (config.cursor) {
-      cursor.configure(config.cursor);
+    } else {
+      cursor.removeAttribute('disabled');
+      if (config.cursor) {
+        cursor.configure(config.cursor);
+      }
     }
   }
 
   const setSceneByKey = (key: string): boolean => {
-    const next = config.scenes[key];
-    if (!next) return false;
-    attract.setScene(next);
+    if (!Object.hasOwn(config.scenes, key)) return false;
+    attract.setScene(config.scenes[key]);
     return true;
   };
 
-  setSceneByKey(config.initialScene);
-
-  if (config.onAttractStateChange) {
-    attract.signal.subscribe((isActive) => {
-      config.onAttractStateChange?.(isActive, attract);
-    });
+  if (!setSceneByKey(config.initialScene)) {
+    throw new Error(`Unknown initialScene "${config.initialScene}"`);
   }
+
+  const hideInAttract = config.hideCursorInAttract ?? true;
+
+  attract.signal.subscribe((isActive) => {
+    if (cursor && cursorEnabled && hideInAttract) {
+      if (isActive) {
+        cursor.setAttribute('disabled', '');
+      } else {
+        cursor.removeAttribute('disabled');
+      }
+    }
+    config.onAttractStateChange?.(isActive, attract);
+  });
 
   return { attract, cursor, setSceneByKey };
 }
