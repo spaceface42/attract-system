@@ -82,6 +82,7 @@ export class AttractModeElement extends HTMLElement {
   private lifecycleState: AttractLifecycleState = 'disconnected';
   private isActive = false;
   private operationId = 0;
+  private sceneVersion = 0;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private exitTimer: ReturnType<typeof setTimeout> | null = null;
   private wakeLock: WakeLockSentinel | null = null;
@@ -275,14 +276,25 @@ export class AttractModeElement extends HTMLElement {
     }
     this._safeUnmount();
     this.scene = scene;
-    if (this.isActive && this.scene) {
-      this.operationId += 1;
-      this.lifecycleState = 'mounting';
-      const opId = this.operationId;
-      void this._mountCurrentScene(opId).then(() => {
-        if (this.isCurrentOperation(opId)) this.lifecycleState = 'active';
-      });
+    this.sceneVersion += 1;
+
+    if (!this.isActive) {
+      if (this.lifecycleState === 'exiting') this.lifecycleState = 'idle';
+      return;
     }
+
+    // Still entering: enter() notices the new version and mounts this scene.
+    if (!this.classList.contains('active')) return;
+
+    // Already visible: swap in place. The activation (operationId) stays the same.
+    this.lifecycleState = 'mounting';
+    const opId = this.operationId;
+    const version = this.sceneVersion;
+    void this._mountCurrentScene(opId).then(() => {
+      if (this.isCurrentOperation(opId) && version === this.sceneVersion) {
+        this.lifecycleState = 'active';
+      }
+    });
   }
 
   private scanExistingMedia(): void {
@@ -607,8 +619,14 @@ export class AttractModeElement extends HTMLElement {
 
     if (!this.isCurrentOperation(opId)) return;
 
-    this._safeUnmount();
-    await this._mountCurrentScene(opId);
+    // Repeat if setScene() replaced the scene while it was mounting.
+    let version: number;
+    do {
+      version = this.sceneVersion;
+      this._safeUnmount();
+      await this._mountCurrentScene(opId);
+    } while (this.isCurrentOperation(opId) && version !== this.sceneVersion);
+
     if (!this.isCurrentOperation(opId)) {
       if (!this.isActive) this._safeUnmount();
       return;
