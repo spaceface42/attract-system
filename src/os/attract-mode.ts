@@ -11,6 +11,7 @@ import { watchVisibility } from '../drivers/visibility.js';
 import { watchMedia, type MediaDriver } from '../drivers/media.js';
 import { watchResize } from '../drivers/resize.js';
 import { WakeLock } from '../drivers/wake-lock.js';
+import { Display } from './display.js';
 export { loadImage } from './assets.js';
 
 export interface AttractScene {
@@ -45,54 +46,13 @@ export interface AttractEventMap {
   }>;
 }
 
-const DEFAULT_TEMPLATE_ID = 'attract-mode-template';
-const DEFAULT_STAGE_MARKUP = `
-  <style>
-    :host {
-      --fade-duration: 600ms;
-      position: fixed;
-      inset: 0;
-      background: var(--attract-background, transparent);
-      z-index: 9999;
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transition: opacity var(--fade-duration) ease, visibility 0s linear var(--fade-duration);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    :host(.active) {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
-      cursor: none;
-      transition: opacity var(--fade-duration) ease, visibility 0s linear 0s;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      :host, :host(.active) { transition: none; }
-    }
-    #stage {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      outline: none;
-    }
-  </style>
-  <div id="stage" part="stage" tabindex="-1" role="region" aria-label="Ambient Attract Screen"></div>
-`;
-
 export class AttractModeElement extends HTMLElement {
   static get observedAttributes(): string[] {
     return ['timeout', 'fade-ms', 'disabled', 'ignore-media', 'template-id'];
   }
 
   private readonly _signal: ReadonlySignal<boolean>;
-  private stage: HTMLDivElement | null = null;
+  private readonly display: Display;
   private templateRefreshPending = false;
 
   private scene: AttractScene | null = null;
@@ -113,12 +73,11 @@ export class AttractModeElement extends HTMLElement {
   private stopResizeWatch: (() => void) | null = null;
   private lastSize = { width: 0, height: 0 };
 
-  private previousFocus: HTMLElement | null = null;
   private media: MediaDriver | null = null;
 
   constructor() {
     super();
-    this.attachShadow({ mode: 'open' });
+    this.display = new Display(this);
 
     const host = this;
     this._signal = {
@@ -136,37 +95,6 @@ export class AttractModeElement extends HTMLElement {
         return () => controller.abort();
       }
     };
-  }
-
-  private _ensureStage(): HTMLDivElement {
-    if (this.stage) return this.stage;
-
-    const shadow = this.shadowRoot;
-    if (!shadow) {
-      throw new Error('[attract-mode] Shadow root unavailable');
-    }
-
-    const templateId = this.getAttribute('template-id') || DEFAULT_TEMPLATE_ID;
-    const tpl = document.getElementById(templateId);
-    shadow.replaceChildren(
-      tpl instanceof HTMLTemplateElement
-        ? tpl.content.cloneNode(true)
-        : this.createDefaultStage()
-    );
-
-    const stageEl = shadow.getElementById('stage');
-    if (!(stageEl instanceof HTMLDivElement)) {
-      throw new Error(`[attract-mode] Missing #stage element inside #${templateId}`);
-    }
-
-    this.stage = stageEl;
-    return stageEl;
-  }
-
-  private createDefaultStage(): DocumentFragment {
-    const template = document.createElement('template');
-    template.innerHTML = DEFAULT_STAGE_MARKUP;
-    return template.content.cloneNode(true) as DocumentFragment;
   }
 
   get signal(): ReadonlySignal<boolean> {
@@ -217,8 +145,7 @@ export class AttractModeElement extends HTMLElement {
       this.resetIdleTimer();
     }
     if (name === 'fade-ms') {
-      const duration = readNonNegativeNumber(newVal, 600);
-      this.style.setProperty('--fade-duration', `${duration}ms`);
+      this.display.setFade(readNonNegativeNumber(newVal, 600));
     }
     if (name === 'template-id') {
       this.templateRefreshPending = true;
@@ -230,8 +157,8 @@ export class AttractModeElement extends HTMLElement {
   }
 
   connectedCallback(): void {
-    this._ensureStage();
-    this.style.setProperty('--fade-duration', `${this.fadeMs}ms`);
+    void this.display.stage; // build it now so a bad template fails early
+    this.display.setFade(this.fadeMs);
     this.abortController = new AbortController();
     this.send({ type: 'connect' });
     this._bindEvents();
@@ -246,7 +173,7 @@ export class AttractModeElement extends HTMLElement {
     }
     this.abortController?.abort();
     this.abortController = null;
-    this.previousFocus = null;
+    this.display.forgetFocus();
     this.send({ type: 'disconnect' });
     this.media = null;
   }
@@ -296,16 +223,14 @@ export class AttractModeElement extends HTMLElement {
         break;
       case 'hide':
         this._stopObservingResize();
-        this.classList.remove('active');
+        this.display.hide();
         break;
-      case 'startExitTimer': {
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      case 'startExitTimer':
         this.exitTimer = setTimeout(() => {
           this.exitTimer = null;
           this.send({ type: 'exitDone' });
-        }, reduced ? 0 : this.fadeMs + 50);
+        }, this.display.exitDelay(this.fadeMs));
         break;
-      }
       case 'cancelExitTimer':
         if (this.exitTimer !== null) clearTimeout(this.exitTimer);
         this.exitTimer = null;
@@ -315,8 +240,7 @@ export class AttractModeElement extends HTMLElement {
 
   private showStage(): void {
     this._startObservingResize();
-    this.classList.add('active');
-    this._ensureStage().focus({ preventScroll: true });
+    this.display.show();
     this.dispatchEvent(
       new CustomEvent('attract:start', {
         bubbles: true,
@@ -330,18 +254,16 @@ export class AttractModeElement extends HTMLElement {
     this.wakeLock.release();
     this.resetIdleTimer();
 
-    const focusTarget = this.previousFocus;
-    this.previousFocus = null;
+    const restoreFocus = this.display.takeFocus();
     this.dispatchEvent(new CustomEvent('attract:stop', { bubbles: true, detail: null }));
-    if (focusTarget?.isConnected) focusTarget.focus({ preventScroll: true });
+    restoreFocus();
   }
 
   private refreshTemplate(): void {
     const { phase } = this.machine;
     if (!this.templateRefreshPending || (phase !== 'idle' && phase !== 'disconnected')) return;
     this.templateRefreshPending = false;
-    this.stage = null;
-    this.shadowRoot?.replaceChildren();
+    this.display.reset();
   }
 
   private _syncBlockedState(): void {
@@ -368,7 +290,7 @@ export class AttractModeElement extends HTMLElement {
       return;
     }
 
-    const stage = this._ensureStage();
+    const stage = this.display.stage;
     const controller = new AbortController();
     const { signal } = controller;
     this.mountAbortController = controller;
@@ -410,14 +332,15 @@ export class AttractModeElement extends HTMLElement {
 
     const scene = this.mountedScene;
     this.mountedScene = null;
-    if (!this.stage) return;
+    const stage = this.display.current;
+    if (!stage) return;
 
     try {
-      scene?.unmount(this.stage);
+      scene?.unmount(stage);
     } catch (error) {
       this._reportSceneError('unmount', error, scene);
     } finally {
-      this.stage.replaceChildren();
+      stage.replaceChildren();
     }
   }
 
@@ -441,7 +364,7 @@ export class AttractModeElement extends HTMLElement {
   }
 
   private _startObservingResize(): void {
-    this.stopResizeWatch ??= watchResize(this._ensureStage(), (width, height) => {
+    this.stopResizeWatch ??= watchResize(this.display.stage, (width, height) => {
       if (!this.isActive) return;
       if (width === this.lastSize.width && height === this.lastSize.height) return;
 
@@ -536,14 +459,13 @@ export class AttractModeElement extends HTMLElement {
       return Promise.resolve();
     }
 
-    this._ensureStage();
+    void this.display.stage;
     this.lastPointer = null;
     if (this.idleTimer !== null) {
       clearTimeout(this.idleTimer);
       this.idleTimer = null;
     }
-    this.previousFocus =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.display.rememberFocus();
 
     const settled = new Promise<void>((resolve) => this.enterWaiters.push(resolve));
     // Opt-in: a website should normally let the visitor's screen sleep
