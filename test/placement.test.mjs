@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pickSeparatedRandomPosition } from '../public/dist/scenes/floating-images-scene.js';
+import { pickSeparatedRandomPosition } from '../public/dist/programs/floating-images-scene.js';
 
 test('random floating-image placement stays inside the stage', () => {
   const bounds = { width: 1200, height: 800 };

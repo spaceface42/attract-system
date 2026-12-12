@@ -1,8 +1,8 @@
 import '../../os/attract-mode.js';
-import '../../os/ascii-cursor.js';
+import '../../programs/ascii-cursor.js';
 import type { AttractModeElement } from '../../os/attract-mode.js';
-import type { AsciiCursor } from '../../os/ascii-cursor.js';
-import { DebugScene } from '../../scenes/debug-scene.js';
+import type { AsciiCursor } from '../../programs/ascii-cursor.js';
+import { DebugScene } from '../../programs/debug-scene.js';
 
 const app = document.getElementById('app') as HTMLElement | null;
 

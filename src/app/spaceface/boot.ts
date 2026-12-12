@@ -1,15 +1,15 @@
 import '../../os/attract-mode.js';
-import '../../os/ascii-cursor.js';
+import '../../programs/ascii-cursor.js';
 import { AttractModeElement, AttractScene, loadImage } from '../../os/attract-mode.js';
-import type { AsciiCursor } from '../../os/ascii-cursor.js';
-import { DebugScene } from '../../scenes/debug-scene.js';
-import { FloatingImagesScene } from '../../scenes/floating-images-scene.js';
+import type { AsciiCursor } from '../../programs/ascii-cursor.js';
+import { DebugScene } from '../../programs/debug-scene.js';
+import { FloatingImagesScene } from '../../programs/floating-images-scene.js';
 import {
   createHtmlPartialScene,
   createInlineTemplateScene
-} from '../../scenes/html-partial-scene.js';
-import { SlideshowScene } from '../../scenes/slideshow-scene.js';
-// import { PlaylistScene } from '../../scenes/playlist-scene.js';
+} from '../../programs/html-partial-scene.js';
+import { SlideshowScene } from '../../programs/slideshow-scene.js';
+// import { PlaylistScene } from '../../programs/playlist-scene.js';
 
 const app = document.getElementById('app') as HTMLElement;
 const sceneSelect = document.getElementById('scene-select') as HTMLSelectElement;

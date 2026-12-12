@@ -1,7 +1,10 @@
 import './attract-mode.js';
-import './ascii-cursor.js';
 import type { AttractModeElement, AttractScene } from './attract-mode.js';
-import type { AsciiCursor, AsciiCursorConfig } from './ascii-cursor.js';
+
+/** What the kernel needs from a cursor program. The app imports the program itself. */
+export interface CursorElement extends HTMLElement {
+  configure(options: object): void;
+}
 
 export interface AttractAppConfig {
   /** Selector for <attract-mode> host element (default: '#attract') */
@@ -25,7 +28,7 @@ export interface AttractAppConfig {
   /** Key in `scenes` to mount initially */
   initialScene: string;
   /** Configures an existing pointer trail; pass `false` to leave it disabled */
-  cursor?: Partial<AsciiCursorConfig> | false;
+  cursor?: object | false;
   /** Hide the page cursor trail automatically while attract mode is active (default: true) */
   hideCursorInAttract?: boolean;
   /** Optional lifecycle hook called immediately with current state and on every enter/exit */
@@ -34,7 +37,7 @@ export interface AttractAppConfig {
 
 export interface BootedApp {
   attract: AttractModeElement;
-  cursor: AsciiCursor | null;
+  cursor: CursorElement | null;
   setSceneByKey: (key: string) => boolean;
 }
 
@@ -64,7 +67,7 @@ export function bootAttractApp(config: AttractAppConfig): BootedApp {
   }
 
   const cursorEnabled = config.cursor !== false;
-  const cursor = document.querySelector<AsciiCursor>(config.cursorSelector ?? 'ascii-cursor');
+  const cursor = document.querySelector<CursorElement>(config.cursorSelector ?? 'ascii-cursor');
 
   if (cursor) {
     if (!cursorEnabled) {

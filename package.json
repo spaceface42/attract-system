@@ -8,7 +8,7 @@
     "build:spaceface": "node bin/build-app.mjs spaceface",
     "build:starter": "node bin/build-app.mjs starter",
     "build:cursor": "node bin/build-app.mjs cursor",
-    "test": "npm run build && node --test test/placement.test.mjs test/lifecycle.test.mjs test/attract-mode.test.mjs",
+    "test": "npm run build && node --test test/placement.test.mjs test/lifecycle.test.mjs test/attract-mode.test.mjs test/boundaries.test.mjs",
     "start:spaceface": "npm run build:spaceface && npm run serve",
     "start:starter": "npm run build:starter && npm run serve",
     "start:cursor": "npm run build:cursor && npm run serve",
