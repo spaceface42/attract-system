@@ -116,6 +116,7 @@ export class FrameScheduler {
 
   private readonly tick = (time: number): void => {
     if (!this.running) return;
+    this.rafId = null;
 
     const rawDt = Math.max(0, (time - this.lastTime) / 1000);
     this.lastTime = time;
@@ -148,7 +149,8 @@ export class FrameScheduler {
       return;
     }
 
-    this.rafId = requestAnimationFrame(this.tick);
+    // A task may have restarted the loop during this frame: never run two
+    this.rafId ??= requestAnimationFrame(this.tick);
   };
 
   private handleTaskError(task: ScheduledTask, error: unknown): void {
