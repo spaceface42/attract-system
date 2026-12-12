@@ -171,7 +171,9 @@ attract.signal.subscribe((isActive) => {
 attract.addEventListener('attract:start', (e) => {
   wakeLockBadge.textContent = e.detail.wakeLockAcquired
     ? 'WakeLock: Active'
-    : 'WakeLock: Unavailable/Blocked';
+    : attract.hasAttribute('wake-lock')
+      ? 'WakeLock: Unavailable/Blocked'
+      : 'WakeLock: Off';
 });
 
 attract.addEventListener('attract:visibility', (e) => {

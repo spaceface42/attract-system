@@ -100,3 +100,48 @@ test('removing the element cleans up', async (t) => {
   assert.deepEqual(events, ['start', 'stop']);
   assert.ok(log.includes('unmount A'));
 });
+
+test('key press closes attract mode', async (t) => {
+  const { el } = setup(t);
+  el.setScene(scene('A'));
+  await el.enter();
+  window.dispatchEvent(new window.Event('keydown'));
+  assert.equal(el.state, 'exiting');
+});
+
+test('hiding the tab closes attract mode', async (t) => {
+  const { el } = setup(t);
+  el.setScene(scene('A'));
+  await el.enter();
+  Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+  t.after(() => delete document.hidden);
+  document.dispatchEvent(new window.Event('visibilitychange'));
+  assert.equal(el.state, 'exiting');
+});
+
+test('playing media blocks attract mode unless ignored', async (t) => {
+  const video = document.createElement('video');
+  Object.defineProperty(video, 'paused', { value: false });
+  document.body.append(video);
+  t.after(() => video.remove());
+  const { el } = setup(t);
+  el.setScene(scene('A'));
+  await el.enter();
+  assert.equal(el.state, 'idle');
+  el.setAttribute('ignore-media', '');
+  await el.enter();
+  assert.equal(el.state, 'active');
+});
+
+test('the screen wake lock is opt-in', async (t) => {
+  let requests = 0;
+  navigator.wakeLock = { request: async () => { requests += 1; return { release: async () => {} }; } };
+  t.after(() => delete navigator.wakeLock);
+  const { el } = setup(t);
+  await el.enter();
+  assert.equal(requests, 0);
+  await el.exit();
+  el.setAttribute('wake-lock', '');
+  await el.enter();
+  assert.equal(requests, 1);
+});

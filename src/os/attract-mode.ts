@@ -6,6 +6,11 @@ import {
   type LifecycleState
 } from './lifecycle.js';
 
+import { watchInput } from '../drivers/input.js';
+import { watchVisibility } from '../drivers/visibility.js';
+import { watchMedia, type MediaDriver } from '../drivers/media.js';
+import { watchResize } from '../drivers/resize.js';
+import { WakeLock } from '../drivers/wake-lock.js';
 export { loadImage } from './assets.js';
 
 export interface AttractScene {
@@ -94,18 +99,17 @@ export class AttractModeElement extends HTMLElement {
   private wakeRequest: Promise<void> | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private exitTimer: ReturnType<typeof setTimeout> | null = null;
-  private wakeLock: WakeLockSentinel | null = null;
+  private readonly wakeLock = new WakeLock();
   private lastPointer: { x: number; y: number } | null = null;
   private lastActivityCheck = 0;
 
   private abortController: AbortController | null = null;
   private mountAbortController: AbortController | null = null;
-  private resizeObserver: ResizeObserver | null = null;
+  private stopResizeWatch: (() => void) | null = null;
   private lastSize = { width: 0, height: 0 };
 
   private previousFocus: HTMLElement | null = null;
-  private activeMedia = new Set<HTMLMediaElement>();
-  private isIframeFocused = false;
+  private media: MediaDriver | null = null;
 
   constructor() {
     super();
@@ -194,15 +198,8 @@ export class AttractModeElement extends HTMLElement {
   }
 
   private get _isBlocked(): boolean {
-    if (!this.hasAttribute('ignore-media')) {
-      for (const media of this.activeMedia) {
-        if (!media.isConnected || media.paused || media.ended) {
-          this.activeMedia.delete(media);
-        }
-      }
-    }
-    const mediaBlocked = !this.hasAttribute('ignore-media') && this.activeMedia.size > 0;
-    return this.disabled || mediaBlocked || this.isIframeFocused;
+    const mediaBlocked = !this.hasAttribute('ignore-media') && !!this.media?.mediaPlaying;
+    return this.disabled || mediaBlocked || !!this.media?.iframeFocused;
   }
 
   private get isActive(): boolean {
@@ -233,7 +230,7 @@ export class AttractModeElement extends HTMLElement {
     this.abortController = new AbortController();
     this.send({ type: 'connect' });
     this._bindEvents();
-    this.scanExistingMedia();
+    this._syncBlockedState();
     this.resetIdleTimer();
   }
 
@@ -246,8 +243,7 @@ export class AttractModeElement extends HTMLElement {
     this.abortController = null;
     this.previousFocus = null;
     this.send({ type: 'disconnect' });
-    this.activeMedia.clear();
-    this.isIframeFocused = false;
+    this.media = null;
   }
 
   setScene(scene: AttractScene | null): void {
@@ -319,14 +315,14 @@ export class AttractModeElement extends HTMLElement {
     this.dispatchEvent(
       new CustomEvent('attract:start', {
         bubbles: true,
-        detail: { wakeLockAcquired: this.wakeLock !== null }
+        detail: { wakeLockAcquired: this.wakeLock.held }
       })
     );
   }
 
   private afterLeave(): void {
     this.lastActivityCheck = performance.now();
-    this.releaseWakeLock();
+    this.wakeLock.release();
     this.resetIdleTimer();
 
     const focusTarget = this.previousFocus;
@@ -341,41 +337,6 @@ export class AttractModeElement extends HTMLElement {
     this.templateRefreshPending = false;
     this.stage = null;
     this.shadowRoot?.replaceChildren();
-  }
-
-  private async requestWakeLock(): Promise<void> {
-    if (!('wakeLock' in navigator) || !navigator.wakeLock) return;
-    try {
-      const sentinel = await navigator.wakeLock.request('screen');
-      if (!this.isActive || this.wakeLock) {
-        await sentinel.release();
-        return;
-      }
-      this.wakeLock = sentinel;
-    } catch {
-      // Battery saver or permission policy may refuse the lock
-    }
-  }
-
-  private releaseWakeLock(): void {
-    const lock = this.wakeLock;
-    this.wakeLock = null;
-    if (lock) void lock.release().catch(() => {});
-  }
-
-  private scanExistingMedia(): void {
-    this.activeMedia.clear();
-    const root = this.getRootNode();
-    const searchRoot: Document | ShadowRoot =
-      root instanceof Document || root instanceof ShadowRoot ? root : document;
-
-    searchRoot.querySelectorAll('video, audio').forEach((el) => {
-      if (el instanceof HTMLMediaElement && !el.paused && !el.ended) {
-        this.activeMedia.add(el);
-      }
-    });
-
-    this._syncBlockedState();
   }
 
   private _syncBlockedState(): void {
@@ -471,12 +432,8 @@ export class AttractModeElement extends HTMLElement {
   }
 
   private _startObservingResize(): void {
-    if (this.resizeObserver || typeof ResizeObserver === 'undefined') return;
-    const stage = this._ensureStage();
-
-    this.resizeObserver = new ResizeObserver((entries) => {
-      if (!this.isActive || entries.length === 0) return;
-      const { width, height } = entries[0].contentRect;
+    this.stopResizeWatch ??= watchResize(this._ensureStage(), (width, height) => {
+      if (!this.isActive) return;
       if (width === this.lastSize.width && height === this.lastSize.height) return;
 
       this.lastSize = { width, height };
@@ -487,19 +444,14 @@ export class AttractModeElement extends HTMLElement {
       }
 
       this.dispatchEvent(
-        new CustomEvent('attract:resize', {
-          bubbles: true,
-          detail: { width, height }
-        })
+        new CustomEvent('attract:resize', { bubbles: true, detail: { width, height } })
       );
     });
-
-    this.resizeObserver.observe(stage);
   }
 
   private _stopObservingResize(): void {
-    this.resizeObserver?.disconnect();
-    this.resizeObserver = null;
+    this.stopResizeWatch?.();
+    this.stopResizeWatch = null;
     this.lastSize = { width: 0, height: 0 };
   }
 
@@ -507,119 +459,55 @@ export class AttractModeElement extends HTMLElement {
     if (!this.abortController) return;
     const { signal } = this.abortController;
 
-    window.addEventListener(
-      'pointermove',
-      (e: PointerEvent) => {
+    watchInput(signal, {
+      onMove: (x, y) => this.onPointerActivity(x, y),
+      onPress: () => {
         if (this._isBlocked) return;
-
-        if (!this.isActive) {
-          const now = performance.now();
-          if (now - this.lastActivityCheck > 250) {
-            this.lastActivityCheck = now;
-            this.resetIdleTimer();
-          }
-          return;
-        }
-
-        if (!this.lastPointer) {
-          this.lastPointer = { x: e.clientX, y: e.clientY };
-          return;
-        }
-
-        const distance = Math.hypot(
-          e.clientX - this.lastPointer.x,
-          e.clientY - this.lastPointer.y
-        );
-        if (distance > 10) {
-          void this.exit();
-        }
-      },
-      { passive: true, signal }
-    );
-
-    (['pointerdown', 'keydown', 'wheel'] as const).forEach((evt) => {
-      window.addEventListener(
-        evt,
-        () => {
-          if (this._isBlocked) return;
-          if (this.isActive) {
-            void this.exit();
-          }
-          this.resetIdleTimer();
-        },
-        { passive: true, signal }
-      );
+        if (this.isActive) void this.exit();
+        this.resetIdleTimer();
+      }
     });
 
-    document.addEventListener(
-      'visibilitychange',
-      () => {
-        this.dispatchEvent(
-          new CustomEvent('attract:visibility', {
-            bubbles: true,
-            detail: { hidden: document.hidden }
-          })
-        );
+    watchVisibility(signal, (hidden) => this.onVisibilityChange(hidden));
 
-        if (document.hidden) {
-          if (this.idleTimer !== null) {
-            clearTimeout(this.idleTimer);
-            this.idleTimer = null;
-          }
-          if (this.isActive) {
-            void this.exit();
-          }
-        } else {
-          this.resetIdleTimer();
-        }
-      },
-      { signal }
+    this.media = watchMedia(this.getRootNode(), signal, () => this._syncBlockedState());
+  }
+
+  private onPointerActivity(x: number, y: number): void {
+    if (this._isBlocked) return;
+
+    if (!this.isActive) {
+      const now = performance.now();
+      if (now - this.lastActivityCheck > 250) {
+        this.lastActivityCheck = now;
+        this.resetIdleTimer();
+      }
+      return;
+    }
+
+    if (!this.lastPointer) {
+      this.lastPointer = { x, y };
+      return;
+    }
+    if (Math.hypot(x - this.lastPointer.x, y - this.lastPointer.y) > 10) {
+      void this.exit();
+    }
+  }
+
+  private onVisibilityChange(hidden: boolean): void {
+    this.dispatchEvent(
+      new CustomEvent('attract:visibility', { bubbles: true, detail: { hidden } })
     );
 
-    document.addEventListener(
-      'play',
-      (e) => {
-        if (e.target instanceof HTMLMediaElement) {
-          this.activeMedia.add(e.target);
-          this._syncBlockedState();
-        }
-      },
-      { capture: true, signal }
-    );
-
-    (['pause', 'ended', 'emptied'] as const).forEach((evt) => {
-      document.addEventListener(
-        evt,
-        (e) => {
-          if (e.target instanceof HTMLMediaElement && this.activeMedia.delete(e.target)) {
-            this._syncBlockedState();
-          }
-        },
-        { capture: true, signal }
-      );
-    });
-
-    window.addEventListener(
-      'blur',
-      () => {
-        if (document.activeElement instanceof HTMLIFrameElement) {
-          this.isIframeFocused = true;
-          this._syncBlockedState();
-        }
-      },
-      { signal }
-    );
-
-    window.addEventListener(
-      'focus',
-      () => {
-        if (this.isIframeFocused) {
-          this.isIframeFocused = false;
-          this._syncBlockedState();
-        }
-      },
-      { signal }
-    );
+    if (!hidden) {
+      this.resetIdleTimer();
+      return;
+    }
+    if (this.idleTimer !== null) {
+      clearTimeout(this.idleTimer);
+      this.idleTimer = null;
+    }
+    if (this.isActive) void this.exit();
   }
 
   resetIdleTimer(): void {
@@ -649,7 +537,10 @@ export class AttractModeElement extends HTMLElement {
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const settled = new Promise<void>((resolve) => this.enterWaiters.push(resolve));
-    this.wakeRequest = this.requestWakeLock();
+    // Opt-in: a website should normally let the visitor's screen sleep
+    this.wakeRequest = this.hasAttribute('wake-lock')
+      ? this.wakeLock.request(() => this.isActive)
+      : null;
     this.send({ type: 'enter' });
     return settled;
   }

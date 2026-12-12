@@ -16,6 +16,8 @@ export interface AttractAppConfig {
   fadeMs?: number;
   /** Max scene mount duration in ms */
   mountTimeoutMs?: number;
+  /** Keep the screen on during attract mode (default: false) */
+  wakeLock?: boolean;
   /** Ignore active <video>/<audio> elements when counting idle time */
   ignoreMedia?: boolean;
   /** Named scene registry for this app */
@@ -53,6 +55,9 @@ export function bootAttractApp(config: AttractAppConfig): BootedApp {
   if (config.fadeMs !== undefined) attract.setAttribute('fade-ms', String(config.fadeMs));
   if (config.mountTimeoutMs !== undefined) {
     attract.setAttribute('mount-timeout', String(config.mountTimeoutMs));
+  }
+  if (config.wakeLock !== undefined) {
+    attract.toggleAttribute('wake-lock', config.wakeLock);
   }
   if (config.ignoreMedia !== undefined) {
     attract.toggleAttribute('ignore-media', config.ignoreMedia);
