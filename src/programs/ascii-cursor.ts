@@ -1,3 +1,4 @@
+import { globalScheduler } from '../os/scheduler.js';
 export interface AsciiCursorConfig {
   // Appearance & blend mode
   blendMode: GlobalCompositeOperation | string;
@@ -153,7 +154,7 @@ export class AsciiCursor extends HTMLElement {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
 
-  private rafId: number | null = null;
+  private stopFrames: (() => void) | null = null;
   private abortController: AbortController | null = null;
   private resizeRafId: number | null = null;
 
@@ -186,7 +187,6 @@ export class AsciiCursor extends HTMLElement {
   private lobeCos3 = 1;
   private lobeSin3 = 0;
 
-  private readonly onTick = (now: number): void => this.tick(now);
 
   constructor() {
     super();
@@ -259,10 +259,7 @@ export class AsciiCursor extends HTMLElement {
     this.abortController?.abort();
     this.abortController = null;
 
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
+    this.stopLoop();
     if (this.resizeRafId !== null) {
       cancelAnimationFrame(this.resizeRafId);
       this.resizeRafId = null;
@@ -419,17 +416,24 @@ export class AsciiCursor extends HTMLElement {
   }
 
   private wakeLoop(): void {
-    if (this.rafId === null && !document.hidden) {
-      this.rafId = requestAnimationFrame(this.onTick);
-    }
+    if (this.stopFrames || document.hidden) return;
+    this.stopFrames = globalScheduler.add({
+      render: () => this.tick(performance.now()),
+      onError: (error) => {
+        this.stopLoop();
+        console.error('AsciiCursor: frame failed', error);
+      }
+    });
+  }
+
+  private stopLoop(): void {
+    this.stopFrames?.();
+    this.stopFrames = null;
   }
 
   private onVisibilityChange(): void {
     if (document.hidden) {
-      if (this.rafId !== null) {
-        cancelAnimationFrame(this.rafId);
-        this.rafId = null;
-      }
+      this.stopLoop();
       this.pointer.moving = false;
       this.last = null;
     } else if (this.cells.size > 0) {
@@ -684,11 +688,7 @@ export class AsciiCursor extends HTMLElement {
     this.pointer.vx *= cfg.velocityDamping;
     this.pointer.vy *= cfg.velocityDamping;
 
-if (this.pointer.moving || this.cells.size > 0) {
-      this.rafId = requestAnimationFrame(this.onTick);
-    } else {
-      this.rafId = null;
-    }
+    if (!this.pointer.moving && this.cells.size === 0) this.stopLoop();
   }
 }
 

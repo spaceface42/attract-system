@@ -4,6 +4,7 @@ import {
   pickGaussianPosition,
   randomBetween
 } from '../lib/gaussian-placement.js';
+import { globalScheduler } from '../os/scheduler.js';
 
 interface MotionItem {
   el: HTMLElement;
@@ -39,12 +40,10 @@ export class FloatingImagesScene implements AttractScene {
   private readonly repulsionPadding: number;
   private readonly repulsionStrength: number;
 
-  private stage: HTMLElement | null = null;
   private items: MotionItem[] = [];
   private hoveredItem: HTMLElement | null = null;
   private bounds = { width: 0, height: 0 };
-  private rafId: number | null = null;
-  private lastTime = 0;
+  private stopFrames: (() => void) | null = null;
 
   constructor(options: FloatingImagesSceneOptions) {
     this.innerScene = options.innerScene;
@@ -58,7 +57,6 @@ export class FloatingImagesScene implements AttractScene {
   }
 
   async mount(stage: HTMLElement, signal: AbortSignal): Promise<void> {
-    this.stage = stage;
     this.items = [];
     this.hoveredItem = null;
 
@@ -92,8 +90,13 @@ export class FloatingImagesScene implements AttractScene {
       return;
     }
 
-    this.lastTime = performance.now();
-    this.rafId = requestAnimationFrame(this.tick);
+    this.stopFrames = globalScheduler.add(
+      {
+        update: (dt) => this.stepPhysics(dt),
+        render: () => this.items.forEach((item) => this.renderItem(item))
+      },
+      { signal }
+    );
   }
 
   resize(width: number, height: number): void {
@@ -112,10 +115,8 @@ export class FloatingImagesScene implements AttractScene {
   }
 
   unmount(stage: HTMLElement): void {
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
+    this.stopFrames?.();
+    this.stopFrames = null;
 
     for (const item of this.items) {
       item.el.removeEventListener('pointerenter', this.onItemPointerEnter);
@@ -124,24 +125,8 @@ export class FloatingImagesScene implements AttractScene {
 
     this.items = [];
     this.hoveredItem = null;
-    this.stage = null;
     this.innerScene.unmount(stage);
   }
-
-  private readonly tick = (now: number): void => {
-    if (!this.stage || this.items.length === 0) return;
-
-    const dt = Math.min(Math.max(0, (now - this.lastTime) / 1000), 0.05);
-    this.lastTime = now;
-
-    this.stepPhysics(dt);
-
-    for (const item of this.items) {
-      this.renderItem(item);
-    }
-
-    this.rafId = requestAnimationFrame(this.tick);
-  };
 
   private stepPhysics(dt: number): void {
     const { width, height } = this.bounds;
