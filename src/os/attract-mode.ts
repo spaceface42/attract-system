@@ -14,7 +14,12 @@ import { WakeLock } from '../drivers/wake-lock.js';
 export { loadImage } from './assets.js';
 
 export interface AttractScene {
-  mount(stage: HTMLElement, signal: AbortSignal): void | Promise<void>;
+  /** reportError tells the kernel about a failure that happens after mounting */
+  mount(
+    stage: HTMLElement,
+    signal: AbortSignal,
+    reportError?: (error: unknown) => void
+  ): void | Promise<void>;
   resize?(width: number, height: number): void;
   unmount(stage: HTMLElement): void;
 }
@@ -24,7 +29,7 @@ export interface ReadonlySignal<T> {
   subscribe(fn: (value: T) => void): () => void;
 }
 
-export type SceneErrorPhase = 'mount' | 'resize' | 'unmount';
+export type SceneErrorPhase = 'mount' | 'resize' | 'unmount' | 'runtime';
 export type AttractLifecycleState = 'disconnected' | 'idle' | 'mounting' | 'active' | 'exiting';
 
 export interface AttractEventMap {
@@ -381,7 +386,11 @@ export class AttractModeElement extends HTMLElement {
     signal.addEventListener('abort', () => clearTimeout(timeoutId), { once: true });
 
     try {
-      await scene.mount(stage, signal);
+      await scene.mount(stage, signal, (error) => {
+        if (signal.aborted) return;
+        this.send({ type: 'failed', ticket });
+        this._reportSceneError('runtime', error, scene);
+      });
       if (signal.aborted) return;
 
       const { width, height } = stage.getBoundingClientRect();

@@ -56,11 +56,15 @@ export class FloatingImagesScene implements AttractScene {
     this.repulsionStrength = nonNegativeFinite(options.repulsionStrength, 36);
   }
 
-  async mount(stage: HTMLElement, signal: AbortSignal): Promise<void> {
+  async mount(
+    stage: HTMLElement,
+    signal: AbortSignal,
+    reportError?: (error: unknown) => void
+  ): Promise<void> {
     this.items = [];
     this.hoveredItem = null;
 
-    await this.innerScene.mount(stage, signal);
+    await this.innerScene.mount(stage, signal, reportError);
     if (signal.aborted) return;
 
     const nodes = Array.from(stage.querySelectorAll<HTMLElement>(this.itemSelector));
@@ -93,7 +97,8 @@ export class FloatingImagesScene implements AttractScene {
     this.stopFrames = globalScheduler.add(
       {
         update: (dt) => this.stepPhysics(dt),
-        render: () => this.items.forEach((item) => this.renderItem(item))
+        render: () => this.items.forEach((item) => this.renderItem(item)),
+        onError: reportError
       },
       { signal }
     );
