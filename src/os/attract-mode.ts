@@ -11,6 +11,7 @@ import { watchVisibility } from '../drivers/visibility.js';
 import { watchMedia, type MediaDriver } from '../drivers/media.js';
 import { WakeLock } from '../drivers/wake-lock.js';
 import { Display } from './display.js';
+import { IdleTracker, isBlocked } from './idle.js';
 import { SceneHost } from './scene-host.js';
 import type {
   AttractEventMap,
@@ -40,11 +41,9 @@ export class AttractModeElement extends HTMLElement {
   private processing = false;
   private enterWaiters: Array<() => void> = [];
   private wakeRequest: Promise<void> | null = null;
-  private idleTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly idle = new IdleTracker();
   private exitTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly wakeLock = new WakeLock();
-  private lastPointer: { x: number; y: number } | null = null;
-  private lastActivityCheck = 0;
 
   private abortController: AbortController | null = null;
 
@@ -106,8 +105,7 @@ export class AttractModeElement extends HTMLElement {
   }
 
   private get _isBlocked(): boolean {
-    const mediaBlocked = !this.hasAttribute('ignore-media') && !!this.media?.mediaPlaying;
-    return this.disabled || mediaBlocked || !!this.media?.iframeFocused;
+    return isBlocked(this.disabled, this.hasAttribute('ignore-media'), this.media);
   }
 
   private get isActive(): boolean {
@@ -142,10 +140,7 @@ export class AttractModeElement extends HTMLElement {
   }
 
   disconnectedCallback(): void {
-    if (this.idleTimer !== null) {
-      clearTimeout(this.idleTimer);
-      this.idleTimer = null;
-    }
+    this.idle.stop();
     this.abortController?.abort();
     this.abortController = null;
     this.display.forgetFocus();
@@ -229,7 +224,7 @@ export class AttractModeElement extends HTMLElement {
   }
 
   private afterLeave(): void {
-    this.lastActivityCheck = performance.now();
+    this.idle.markActivity();
     this.wakeLock.release();
     this.resetIdleTimer();
 
@@ -247,10 +242,7 @@ export class AttractModeElement extends HTMLElement {
 
   private _syncBlockedState(): void {
     if (this._isBlocked) {
-      if (this.idleTimer !== null) {
-        clearTimeout(this.idleTimer);
-        this.idleTimer = null;
-      }
+      this.idle.stop();
       if (this.isActive) {
         void this.exit();
       }
@@ -312,21 +304,10 @@ export class AttractModeElement extends HTMLElement {
     if (this._isBlocked) return;
 
     if (!this.isActive) {
-      const now = performance.now();
-      if (now - this.lastActivityCheck > 250) {
-        this.lastActivityCheck = now;
-        this.resetIdleTimer();
-      }
+      if (this.idle.shouldRestart()) this.resetIdleTimer();
       return;
     }
-
-    if (!this.lastPointer) {
-      this.lastPointer = { x, y };
-      return;
-    }
-    if (Math.hypot(x - this.lastPointer.x, y - this.lastPointer.y) > 10) {
-      void this.exit();
-    }
+    if (this.idle.hasMoved(x, y)) void this.exit();
   }
 
   private onVisibilityChange(hidden: boolean): void {
@@ -338,22 +319,14 @@ export class AttractModeElement extends HTMLElement {
       this.resetIdleTimer();
       return;
     }
-    if (this.idleTimer !== null) {
-      clearTimeout(this.idleTimer);
-      this.idleTimer = null;
-    }
+    this.idle.stop();
     if (this.isActive) void this.exit();
   }
 
   resetIdleTimer(): void {
-    if (this.idleTimer !== null) {
-      clearTimeout(this.idleTimer);
-      this.idleTimer = null;
-    }
+    this.idle.stop();
     if (!document.hidden && !this._isBlocked && this.isConnected) {
-      this.idleTimer = setTimeout(() => {
-        void this.enter();
-      }, this.timeout);
+      this.idle.start(this.timeout, () => void this.enter());
     }
   }
 
@@ -363,11 +336,8 @@ export class AttractModeElement extends HTMLElement {
     }
 
     void this.display.stage;
-    this.lastPointer = null;
-    if (this.idleTimer !== null) {
-      clearTimeout(this.idleTimer);
-      this.idleTimer = null;
-    }
+    this.idle.forgetPointer();
+    this.idle.stop();
     this.display.rememberFocus();
 
     const settled = new Promise<void>((resolve) => this.enterWaiters.push(resolve));

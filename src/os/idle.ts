@@ -1,0 +1,54 @@
+/** Decides when the visitor counts as idle, active or busy. */
+import type { MediaDriver } from '../drivers/media.js';
+
+const MOVE_THRESHOLD_PX = 10;
+const REARM_INTERVAL_MS = 250;
+
+export class IdleTracker {
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private pointer: { x: number; y: number } | null = null;
+  private lastActivity = 0;
+
+  start(ms: number, onIdle: () => void): void {
+    this.stop();
+    this.timer = setTimeout(onIdle, ms);
+  }
+
+  stop(): void {
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  markActivity(): void {
+    this.lastActivity = performance.now();
+  }
+
+  /** Throttles timer restarts while the pointer keeps moving */
+  shouldRestart(): boolean {
+    if (performance.now() - this.lastActivity <= REARM_INTERVAL_MS) return false;
+    this.markActivity();
+    return true;
+  }
+
+  forgetPointer(): void {
+    this.pointer = null;
+  }
+
+  /** True once the pointer is clearly away from where it was first seen */
+  hasMoved(x: number, y: number): boolean {
+    if (!this.pointer) {
+      this.pointer = { x, y };
+      return false;
+    }
+    return Math.hypot(x - this.pointer.x, y - this.pointer.y) > MOVE_THRESHOLD_PX;
+  }
+}
+
+export function isBlocked(
+  disabled: boolean,
+  ignoreMedia: boolean,
+  media: MediaDriver | null
+): boolean {
+  const mediaBlocked = !ignoreMedia && !!media?.mediaPlaying;
+  return disabled || mediaBlocked || !!media?.iframeFocused;
+}
