@@ -20,15 +20,9 @@ attract-system/
 │   └── dist/                         # Compiled native ES modules (.js, .d.ts, .js.map)
 └── src/
     ├── lib/                          # Pure shared math & placement helpers
-    ├── os/                           # Core Web Components (zero markup in TypeScript)
-    │   ├── attract-mode.ts           # <attract-mode> engine, ReadonlySignal & loadImage()
-    │   └── ascii-cursor.ts           # <ascii-cursor> organic ASCII pointer trail overlay
-    ├── scenes/                       # Reusable AttractScene plugins
-    │   ├── debug-scene.ts            # Live stage dimensions, DPR & uptime plugin
-    │   ├── floating-images-scene.ts  # Sub-pixel physics & soft repulsion scene
-    │   ├── html-partial-scene.ts     # External .html partial & inline <template> loader
-    │   ├── playlist-scene.ts         # Timed scene rotation wrapper
-    │   └── slideshow-scene.ts        # Web Animations API Ken Burns photo slideshow
+    ├── os/                           # Kernel: lifecycle, attract-mode element, scheduler, assets
+    ├── drivers/                      # Input, visibility, media, resize and wake lock
+    ├── programs/                     # Scenes and the <ascii-cursor> overlay
     └── app/                          # Isolated app targets (each with its own HTML + boot)
         ├── spaceface/                # Full light-theme verification & scene harness
         │   ├── index.html

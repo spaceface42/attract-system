@@ -221,6 +221,20 @@ async function waitForStageAssets(stage: HTMLElement, signal: AbortSignal): Prom
     }
     await img.decode();
   });
+  // A broken image is removed; the scene fails only if every image is broken
+  const imagesSettled = Promise.allSettled(imagePromises).then((results) => {
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    let failed = 0;
+    results.forEach((result, index) => {
+      if (result.status !== 'rejected') return;
+      failed += 1;
+      console.warn('HtmlPartialScene: skipping broken image', images[index].src);
+      images[index].remove();
+    });
+    if (failed > 0 && failed === images.length) {
+      throw new Error('No image in the partial could be loaded');
+    }
+  });
 
   const cssPromises = stylesheets.map(async (link) => {
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -239,5 +253,5 @@ async function waitForStageAssets(stage: HTMLElement, signal: AbortSignal): Prom
     });
   });
 
-  await Promise.all([...imagePromises, ...cssPromises]);
+  await Promise.all([imagesSettled, ...cssPromises]);
 }

@@ -161,3 +161,22 @@ test('a failure on a timed playlist change closes attract mode', async (t) => {
   assert.equal(el.state, 'idle');
   assert.deepEqual(events, ['start', 'stop', 'error']);
 });
+
+test('a partial skips broken images', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const { createInlineTemplateScene } = await import('../public/dist/programs/html-partial-scene.js');
+  Object.defineProperty(window.HTMLImageElement.prototype, 'complete', { get: () => true, configurable: true });
+  window.HTMLImageElement.prototype.decode = function () {
+    return this.src.includes('bad') ? Promise.reject(new Error('broken')) : Promise.resolve();
+  };
+  const template = document.createElement('template');
+  template.id = 'pics';
+  template.innerHTML = '<img src="https://x.test/ok.png"><img src="https://x.test/bad.png">';
+  document.body.append(template);
+  t.after(() => template.remove());
+  const { el } = setup(t);
+  el.setScene(createInlineTemplateScene('pics'));
+  await el.enter();
+  assert.equal(el.state, 'active');
+  assert.equal(el.shadowRoot.querySelectorAll('#stage img').length, 1);
+});
