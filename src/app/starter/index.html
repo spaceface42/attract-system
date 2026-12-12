@@ -64,6 +64,69 @@
 </template>
 
 
+<script>
+(() => {
+  const MAX_LINES = 10;
+  const TOGGLE_KEY = '`'; // Press ` (backtick / ~) to toggle visibility
+  const lines = [];
+  let visible = false;
+
+  const pre = document.createElement('pre');
+  pre.id = 'attract-term-log';
+  Object.assign(pre.style, {
+    display: 'none', // Hidden by default until shortcut is pressed
+    position: 'fixed',
+    left: '16px',
+    right: '16px',
+    bottom: '16px',
+    maxWidth: '560px',
+    margin: '0 auto',
+    padding: '12px',
+    border: '1px solid #30363a',
+    background: 'rgba(17, 20, 22, 0.92)',
+    color: '#e4e7e4',
+    font: '13px/1.45 ui-monospace, Menlo, Consolas, monospace',
+    whiteSpace: 'pre-wrap',
+    minHeight: '8em',
+    zIndex: '99999',
+    pointerEvents: 'none'
+  });
+  document.body.appendChild(pre);
+
+  const log = (msg) => {
+    const time = new Date().toLocaleTimeString();
+    lines.push(`${time}${msg}`);
+    pre.textContent = lines.slice(-MAX_LINES).join('\n');
+  };
+
+  // Toggle visibility on shortcut (ignored while typing in inputs/textareas)
+  window.addEventListener('keydown', (e) => {
+    const tag = e.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
+
+    if (e.key === TOGGLE_KEY && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      visible = !visible;
+      pre.style.display = visible ? 'block' : 'none';
+    }
+  });
+
+  // Automatically record start / stop / error events in the background
+  window.addEventListener('attract:start', (e) => {
+    const wl = e.detail?.wakeLockAcquired ? ' (WakeLock ON)' : '';
+    log(`START  attract:start${wl}`);
+  });
+
+  window.addEventListener('attract:stop', () => {
+    log('STOP   attract:stop');
+  });
+
+  window.addEventListener('attract:error', (e) => {
+    log(`ERROR  ${e.detail?.phase}: ${e.detail?.error?.message || e.detail?.error}`);
+  });
+})();
+</script>
+
 
 </body>
 </html>
