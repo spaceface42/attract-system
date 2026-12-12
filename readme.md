@@ -134,10 +134,10 @@ attract-system/
 
 ```ts
 import '../../os/attract-mode.js';
-import '../../os/ascii-cursor.js';
+import '../../programs/ascii-cursor.js';
 import type { AttractModeElement } from '../../os/attract-mode.js';
-import type { AsciiCursor } from '../../os/ascii-cursor.js';
-import { DebugScene } from '../../scenes/debug-scene.js';
+import type { AsciiCursor } from '../../programs/ascii-cursor.js';
+import { DebugScene } from '../../programs/debug-scene.js';
 
 const attract = document.createElement('attract-mode') as AttractModeElement;
 attract.id = 'attract';
@@ -207,7 +207,7 @@ attract.signal.subscribe((isActive) => {
 
 ## `<ascii-cursor>` Element API
 
-A self-contained, Shadow DOM `<canvas>` pointer trail component (`src/os/ascii-cursor.ts`) that renders organic, noise-modulated ASCII glyphs (`-`, `>`, `o`) on pointer movement and automatically stops its `requestAnimationFrame` loop once all cells decay.
+A self-contained, Shadow DOM `<canvas>` pointer trail component (`src/programs/ascii-cursor.ts`) that renders organic, noise-modulated ASCII glyphs (`-`, `>`, `o`) on pointer movement and automatically stops its `requestAnimationFrame` loop once all cells decay.
 
 ### Attributes & `configure(options)`
 
@@ -249,9 +249,9 @@ export interface AttractScene {
 
 ### Included Scene Modules & Helpers
 
-* **`DebugScene` (`src/scenes/debug-scene.ts`)**: Displays live stage pixel dimensions, `devicePixelRatio`, aspect ratio, and active uptime on an optional grid background.
-* **`SlideshowScene` (`src/scenes/slideshow-scene.ts`)**: GPU-composited Ken Burns photo slideshow using the Web Animations API and off-thread `loadImage()` decoding.
-* **`FloatingImagesScene` (`src/scenes/floating-images-scene.ts`)**: Sub-pixel `translate3d` ambient physics scene with soft item-to-item steering repulsion over declarative HTML partials or templates.
-* **`PlaylistScene` (`src/scenes/playlist-scene.ts`)**: Composes multiple `AttractScene` instances into an automated timed rotation loop.
-* **HTML Partial & Inline Template Loader (`src/scenes/html-partial-scene.ts`)**: Loads external `.html` partials (`createHtmlPartialScene`) or inline `<template>` elements (`createInlineTemplateScene`) with Shadow DOM style isolation, relative URL rebasing, LRU caching, and asset preloading before fade-in.
+* **`DebugScene` (`src/programs/debug-scene.ts`)**: Displays live stage pixel dimensions, `devicePixelRatio`, aspect ratio, and active uptime on an optional grid background.
+* **`SlideshowScene` (`src/programs/slideshow-scene.ts`)**: GPU-composited Ken Burns photo slideshow using the Web Animations API and off-thread `loadImage()` decoding.
+* **`FloatingImagesScene` (`src/programs/floating-images-scene.ts`)**: Sub-pixel `translate3d` ambient physics scene with soft item-to-item steering repulsion over declarative HTML partials or templates.
+* **`PlaylistScene` (`src/programs/playlist-scene.ts`)**: Composes multiple `AttractScene` instances into an automated timed rotation loop.
+* **HTML Partial & Inline Template Loader (`src/programs/html-partial-scene.ts`)**: Loads external `.html` partials (`createHtmlPartialScene`) or inline `<template>` elements (`createInlineTemplateScene`) with Shadow DOM style isolation, relative URL rebasing, LRU caching, and asset preloading before fade-in.
 * **Async Image Helper (`loadImage(src, signal?)` in `src/os/attract-mode.ts`)**: Downloads and off-thread decodes (`img.decode()`) images while honoring `AbortSignal` cancellation.

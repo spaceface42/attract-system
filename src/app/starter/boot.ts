@@ -1,6 +1,6 @@
 import { bootAttractApp } from '../../os/app-kernel.js';
-import { FloatingImagesScene } from '../../scenes/floating-images-scene.js';
-import { createHtmlPartialScene } from '../../scenes/html-partial-scene.js';
+import { FloatingImagesScene } from '../../programs/floating-images-scene.js';
+import { createHtmlPartialScene } from '../../programs/html-partial-scene.js';
 
 const appRoot = document.getElementById('app');
 
