@@ -1,4 +1,5 @@
 import type { AttractScene } from '../os/attract-mode.js';
+import { clamp } from '../lib/gaussian-placement.js';
 // import { loadImage } from '../os/assets.js';
 
 export interface SlidePlayerSceneOptions {
@@ -414,10 +415,6 @@ function releasePointerCapture(target: HTMLElement | null, pointerId: number): v
   } catch {
     // Ignore if already released
   }
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 function setStyleProperty(node: HTMLElement, name: string, value: string): void {
