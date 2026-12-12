@@ -87,10 +87,7 @@ export function transition(state: LifecycleState, event: LifecycleEvent): Transi
     case 'sceneChanged':
       if (phase === 'mounting') return mount('mounting', { type: 'unmount' });
       if (visible) return mount('swapping', { type: 'unmount' });
-      if (phase === 'exiting') {
-        return to('idle', { type: 'cancelExitTimer' }, { type: 'unmount' });
-      }
-      return ignore;
+      return ignore; // exiting: let the fade finish, exitDone unmounts
 
     case 'ready':
       if (event.ticket !== ticket) return ignore;

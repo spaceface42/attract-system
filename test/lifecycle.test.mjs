@@ -58,3 +58,9 @@ test('random event sequences keep visibility consistent', () => {
     assert.equal(shown, state.phase === 'active' || state.phase === 'swapping');
   }
 });
+
+test('a scene change during the fade does not clear the stage', () => {
+  const r = run('connect', 'enter', ready(1), 'exit', 'sceneChanged');
+  assert.equal(r.phase, 'exiting');
+  assert.deepEqual(r.effects, []);
+});
