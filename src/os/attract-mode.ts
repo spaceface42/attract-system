@@ -9,9 +9,9 @@ import {
 import { watchInput } from '../drivers/input.js';
 import { watchVisibility } from '../drivers/visibility.js';
 import { watchMedia, type MediaDriver } from '../drivers/media.js';
-import { watchResize } from '../drivers/resize.js';
 import { WakeLock } from '../drivers/wake-lock.js';
 import { Display } from './display.js';
+import { SceneHost } from './scene-host.js';
 import type {
   AttractEventMap,
   AttractLifecycleState,
@@ -32,7 +32,9 @@ export class AttractModeElement extends HTMLElement {
   private templateRefreshPending = false;
 
   private scene: AttractScene | null = null;
-  private mountedScene: AttractScene | null = null;
+  private readonly host = new SceneHost((phase, error, scene) =>
+    this.reportSceneError(phase, error, scene)
+  );
   private machine: LifecycleState = initialState;
   private readonly eventQueue: LifecycleEvent[] = [];
   private processing = false;
@@ -45,9 +47,6 @@ export class AttractModeElement extends HTMLElement {
   private lastActivityCheck = 0;
 
   private abortController: AbortController | null = null;
-  private mountAbortController: AbortController | null = null;
-  private stopResizeWatch: (() => void) | null = null;
-  private lastSize = { width: 0, height: 0 };
 
   private media: MediaDriver | null = null;
 
@@ -55,18 +54,18 @@ export class AttractModeElement extends HTMLElement {
     super();
     this.display = new Display(this);
 
-    const host = this;
+    const element = this;
     this._signal = {
       get value(): boolean {
-        return host.isActive;
+        return element.isActive;
       },
       subscribe(fn: (isActive: boolean) => void): () => void {
         const controller = new AbortController();
         const { signal } = controller;
 
-        fn(host.isActive);
-        host.addEventListener('attract:start', () => fn(true), { signal });
-        host.addEventListener('attract:stop', () => fn(false), { signal });
+        fn(element.isActive);
+        element.addEventListener('attract:start', () => fn(true), { signal });
+        element.addEventListener('attract:stop', () => fn(false), { signal });
 
         return () => controller.abort();
       }
@@ -192,13 +191,13 @@ export class AttractModeElement extends HTMLElement {
         void this.mountScene(effect.ticket);
         break;
       case 'unmount':
-        this.unmountScene();
+        this.host.unmount(this.display.current);
         break;
       case 'show':
         this.showStage();
         break;
       case 'hide':
-        this._stopObservingResize();
+        this.host.stopWatchingSize();
         this.display.hide();
         break;
       case 'startExitTimer':
@@ -215,7 +214,11 @@ export class AttractModeElement extends HTMLElement {
   }
 
   private showStage(): void {
-    this._startObservingResize();
+    this.host.watchSize(this.display.stage, (width, height) => {
+      this.dispatchEvent(
+        new CustomEvent('attract:resize', { bubbles: true, detail: { width, height } })
+      );
+    });
     this.display.show();
     this.dispatchEvent(
       new CustomEvent('attract:start', {
@@ -266,101 +269,25 @@ export class AttractModeElement extends HTMLElement {
       return;
     }
 
-    const stage = this.display.stage;
-    const controller = new AbortController();
-    const { signal } = controller;
-    this.mountAbortController = controller;
-    this.mountedScene = scene;
-
-    // State changes first, so an error listener may safely call setScene()
-    const fail = (error: unknown): void => {
-      this.send({ type: 'failed', ticket });
-      this._reportSceneError('mount', error, scene);
-    };
-    const timeoutId = setTimeout(() => {
-      controller.abort();
-      fail(new Error(`Scene mount timed out after ${this.mountTimeout}ms`));
-    }, this.mountTimeout);
-    signal.addEventListener('abort', () => clearTimeout(timeoutId), { once: true });
-
-    try {
-      await scene.mount(stage, signal, (error) => {
-        if (signal.aborted) return;
-        this.send({ type: 'failed', ticket });
-        this._reportSceneError('runtime', error, scene);
-      });
-      if (signal.aborted) return;
-
-      const { width, height } = stage.getBoundingClientRect();
-      this.lastSize = { width, height };
-      scene.resize?.(width, height);
-      this.send({ type: 'ready', ticket });
-    } catch (error) {
-      if (!signal.aborted) fail(error);
-    } finally {
-      clearTimeout(timeoutId);
-    }
+    await this.host.mount(scene, this.display.stage, {
+      timeoutMs: this.mountTimeout,
+      onReady: () => this.send({ type: 'ready', ticket }),
+      onFailed: () => this.send({ type: 'failed', ticket })
+    });
   }
 
-  private unmountScene(): void {
-    this.mountAbortController?.abort();
-    this.mountAbortController = null;
-
-    const scene = this.mountedScene;
-    this.mountedScene = null;
-    const stage = this.display.current;
-    if (!stage) return;
-
-    try {
-      scene?.unmount(stage);
-    } catch (error) {
-      this._reportSceneError('unmount', error, scene);
-    } finally {
-      stage.replaceChildren();
-    }
-  }
-
-  private _reportSceneError(
+  private reportSceneError(
     phase: SceneErrorPhase,
     error: unknown,
-    scene: AttractScene | null = this.mountedScene
+    scene: AttractScene | null
   ): void {
     console.error(`[attract-mode] Scene failed during ${phase}:`, error);
     this.dispatchEvent(
       new CustomEvent('attract:error', {
         bubbles: true,
-        detail: {
-          phase,
-          error,
-          scene,
-          sceneName: scene?.constructor.name || null
-        }
+        detail: { phase, error, scene, sceneName: scene?.constructor.name || null }
       })
     );
-  }
-
-  private _startObservingResize(): void {
-    this.stopResizeWatch ??= watchResize(this.display.stage, (width, height) => {
-      if (!this.isActive) return;
-      if (width === this.lastSize.width && height === this.lastSize.height) return;
-
-      this.lastSize = { width, height };
-      try {
-        this.mountedScene?.resize?.(width, height);
-      } catch (error) {
-        this._reportSceneError('resize', error);
-      }
-
-      this.dispatchEvent(
-        new CustomEvent('attract:resize', { bubbles: true, detail: { width, height } })
-      );
-    });
-  }
-
-  private _stopObservingResize(): void {
-    this.stopResizeWatch?.();
-    this.stopResizeWatch = null;
-    this.lastSize = { width: 0, height: 0 };
   }
 
   private _bindEvents(): void {
