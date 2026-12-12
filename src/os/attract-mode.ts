@@ -1,3 +1,11 @@
+import {
+  initialState,
+  transition,
+  type Effect,
+  type LifecycleEvent,
+  type LifecycleState
+} from './lifecycle.js';
+
 export { loadImage } from './assets.js';
 
 export interface AttractScene {
@@ -78,11 +86,12 @@ export class AttractModeElement extends HTMLElement {
   private templateRefreshPending = false;
 
   private scene: AttractScene | null = null;
-  private sceneMounted = false;
-  private lifecycleState: AttractLifecycleState = 'disconnected';
-  private isActive = false;
-  private operationId = 0;
-  private sceneVersion = 0;
+  private mountedScene: AttractScene | null = null;
+  private machine: LifecycleState = initialState;
+  private readonly eventQueue: LifecycleEvent[] = [];
+  private processing = false;
+  private enterWaiters: Array<() => void> = [];
+  private wakeRequest: Promise<void> | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private exitTimer: ReturnType<typeof setTimeout> | null = null;
   private wakeLock: WakeLockSentinel | null = null;
@@ -156,7 +165,8 @@ export class AttractModeElement extends HTMLElement {
   }
 
   get state(): AttractLifecycleState {
-    return this.lifecycleState;
+    const { phase } = this.machine;
+    return phase === 'swapping' ? 'mounting' : phase;
   }
 
   get timeout(): number {
@@ -195,8 +205,9 @@ export class AttractModeElement extends HTMLElement {
     return this.disabled || mediaBlocked || this.isIframeFocused;
   }
 
-  private isCurrentOperation(id: number): boolean {
-    return this.isActive && id === this.operationId && this.isConnected;
+  private get isActive(): boolean {
+    const { phase } = this.machine;
+    return phase === 'mounting' || phase === 'active' || phase === 'swapping';
   }
 
   attributeChangedCallback(name: string, _oldVal: string | null, newVal: string | null): void {
@@ -207,11 +218,9 @@ export class AttractModeElement extends HTMLElement {
       const duration = readNonNegativeNumber(newVal, 600);
       this.style.setProperty('--fade-duration', `${duration}ms`);
     }
-    if (name === 'template-id' && !this.isActive) {
-      this.stage = null;
-      this.shadowRoot?.replaceChildren();
-    } else if (name === 'template-id') {
+    if (name === 'template-id') {
       this.templateRefreshPending = true;
+      this.refreshTemplate();
     }
     if (name === 'disabled' || name === 'ignore-media') {
       this._syncBlockedState();
@@ -219,82 +228,139 @@ export class AttractModeElement extends HTMLElement {
   }
 
   connectedCallback(): void {
-    this.lifecycleState = 'idle';
     this._ensureStage();
     this.style.setProperty('--fade-duration', `${this.fadeMs}ms`);
     this.abortController = new AbortController();
+    this.send({ type: 'connect' });
     this._bindEvents();
     this.scanExistingMedia();
     this.resetIdleTimer();
   }
 
   disconnectedCallback(): void {
-    const wasActive = this.isActive;
-    this.operationId += 1;
-    this.isActive = false;
-    this.lifecycleState = 'disconnected';
-
     if (this.idleTimer !== null) {
       clearTimeout(this.idleTimer);
       this.idleTimer = null;
     }
-    if (this.exitTimer !== null) {
-      clearTimeout(this.exitTimer);
-      this.exitTimer = null;
-    }
-
-    const pendingWakeLock = this.wakeLock;
-    this.wakeLock = null;
-    if (pendingWakeLock) {
-      void pendingWakeLock.release().catch(() => {});
-    }
-
-    this._stopObservingResize();
-    this._safeUnmount();
-    this.classList.remove('active');
-    this.activeMedia.clear();
-    this.isIframeFocused = false;
-    this.previousFocus = null;
-    this.templateRefreshPending = false;
     this.abortController?.abort();
     this.abortController = null;
-
-    if (wasActive) {
-      this.dispatchEvent(
-        new CustomEvent('attract:stop', {
-          bubbles: true,
-          detail: null
-        })
-      );
-    }
+    this.previousFocus = null;
+    this.send({ type: 'disconnect' });
+    this.activeMedia.clear();
+    this.isIframeFocused = false;
   }
 
   setScene(scene: AttractScene | null): void {
-    if (this.exitTimer !== null) {
-      clearTimeout(this.exitTimer);
-      this.exitTimer = null;
-    }
-    this._safeUnmount();
     this.scene = scene;
-    this.sceneVersion += 1;
+    this.send({ type: 'sceneChanged' });
+  }
 
-    if (!this.isActive) {
-      if (this.lifecycleState === 'exiting') this.lifecycleState = 'idle';
-      return;
+  /* ------------------------------ Kernel --------------------------------- */
+
+  /** The only place lifecycle state changes. Nested events wait their turn. */
+  private send(event: LifecycleEvent): void {
+    this.eventQueue.push(event);
+    if (this.processing) return;
+
+    this.processing = true;
+    try {
+      let next: LifecycleEvent | undefined;
+      while ((next = this.eventQueue.shift())) {
+        const wasActive = this.isActive;
+        const { state, effects } = transition(this.machine, next);
+        this.machine = state;
+        for (const effect of effects) this.run(effect);
+        if (wasActive && !this.isActive) this.afterLeave();
+        this.refreshTemplate();
+      }
+    } finally {
+      this.processing = false;
     }
 
-    // Still entering: enter() notices the new version and mounts this scene.
-    if (!this.classList.contains('active')) return;
+    if (this.machine.phase !== 'mounting') {
+      this.enterWaiters.splice(0).forEach((resolve) => resolve());
+    }
+  }
 
-    // Already visible: swap in place. The activation (operationId) stays the same.
-    this.lifecycleState = 'mounting';
-    const opId = this.operationId;
-    const version = this.sceneVersion;
-    void this._mountCurrentScene(opId).then(() => {
-      if (this.isCurrentOperation(opId) && version === this.sceneVersion) {
-        this.lifecycleState = 'active';
+  private run(effect: Effect): void {
+    switch (effect.type) {
+      case 'mount':
+        void this.mountScene(effect.ticket);
+        break;
+      case 'unmount':
+        this.unmountScene();
+        break;
+      case 'show':
+        this.showStage();
+        break;
+      case 'hide':
+        this._stopObservingResize();
+        this.classList.remove('active');
+        break;
+      case 'startExitTimer': {
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.exitTimer = setTimeout(() => {
+          this.exitTimer = null;
+          this.send({ type: 'exitDone' });
+        }, reduced ? 0 : this.fadeMs + 50);
+        break;
       }
-    });
+      case 'cancelExitTimer':
+        if (this.exitTimer !== null) clearTimeout(this.exitTimer);
+        this.exitTimer = null;
+        break;
+    }
+  }
+
+  private showStage(): void {
+    this._startObservingResize();
+    this.classList.add('active');
+    this._ensureStage().focus({ preventScroll: true });
+    this.dispatchEvent(
+      new CustomEvent('attract:start', {
+        bubbles: true,
+        detail: { wakeLockAcquired: this.wakeLock !== null }
+      })
+    );
+  }
+
+  private afterLeave(): void {
+    this.lastActivityCheck = performance.now();
+    this.releaseWakeLock();
+    this.resetIdleTimer();
+
+    const focusTarget = this.previousFocus;
+    this.previousFocus = null;
+    this.dispatchEvent(new CustomEvent('attract:stop', { bubbles: true, detail: null }));
+    if (focusTarget?.isConnected) focusTarget.focus({ preventScroll: true });
+  }
+
+  private refreshTemplate(): void {
+    const { phase } = this.machine;
+    if (!this.templateRefreshPending || (phase !== 'idle' && phase !== 'disconnected')) return;
+    this.templateRefreshPending = false;
+    this.stage = null;
+    this.shadowRoot?.replaceChildren();
+  }
+
+  private async requestWakeLock(): Promise<void> {
+    if (!('wakeLock' in navigator) || !navigator.wakeLock) return;
+    try {
+      const sentinel = await navigator.wakeLock.request('screen');
+      if (!this.isActive || this.wakeLock) {
+        await sentinel.release();
+        return;
+      }
+      this.wakeLock = sentinel;
+    } catch {
+      // Battery saver or permission policy may refuse the lock
+    }
+  }
+
+  private releaseWakeLock(): void {
+    const lock = this.wakeLock;
+    this.wakeLock = null;
+    if (lock) void lock.release().catch(() => {});
   }
 
   private scanExistingMedia(): void {
@@ -326,83 +392,70 @@ export class AttractModeElement extends HTMLElement {
     }
   }
 
-  private async _mountCurrentScene(opId: number): Promise<void> {
+  private async mountScene(ticket: number): Promise<void> {
+    await this.wakeRequest;
+    if (ticket !== this.machine.ticket || !this.isActive) return;
+
     const scene = this.scene;
-    if (!scene || !this.isCurrentOperation(opId)) return;
+    if (!scene) {
+      this.send({ type: 'ready', ticket });
+      return;
+    }
 
     const stage = this._ensureStage();
+    const controller = new AbortController();
+    const { signal } = controller;
+    this.mountAbortController = controller;
+    this.mountedScene = scene;
 
-    this.mountAbortController?.abort();
-    const mountController = new AbortController();
-    this.mountAbortController = mountController;
-    const { signal } = mountController;
-
-    let timedOut = false;
+    // State changes first, so an error listener may safely call setScene()
+    const fail = (error: unknown): void => {
+      this.send({ type: 'failed', ticket });
+      this._reportSceneError('mount', error, scene);
+    };
     const timeoutId = setTimeout(() => {
-      timedOut = true;
-      mountController.abort();
-      if (!this.isCurrentOperation(opId) || this.scene !== scene) return;
-      this._reportSceneError(
-        'mount',
-        new Error(`Scene mount timed out after ${this.mountTimeout}ms`)
-      );
-      void this.exit();
+      controller.abort();
+      fail(new Error(`Scene mount timed out after ${this.mountTimeout}ms`));
     }, this.mountTimeout);
+    signal.addEventListener('abort', () => clearTimeout(timeoutId), { once: true });
 
     try {
-      this.sceneMounted = true;
       await scene.mount(stage, signal);
-      if (
-        timedOut ||
-        signal.aborted ||
-        !this.isCurrentOperation(opId) ||
-        this.scene !== scene
-      ) {
-        return;
-      }
+      if (signal.aborted) return;
 
       const { width, height } = stage.getBoundingClientRect();
       this.lastSize = { width, height };
       scene.resize?.(width, height);
+      this.send({ type: 'ready', ticket });
     } catch (error) {
-      if (
-        timedOut ||
-        signal.aborted ||
-        !this.isCurrentOperation(opId) ||
-        this.scene !== scene
-      ) {
-        return;
-      }
-      if (error instanceof DOMException && error.name === 'AbortError') return;
-      this._reportSceneError('mount', error);
-      void this.exit();
+      if (!signal.aborted) fail(error);
     } finally {
       clearTimeout(timeoutId);
     }
   }
 
-  private _safeUnmount(): void {
+  private unmountScene(): void {
     this.mountAbortController?.abort();
     this.mountAbortController = null;
 
+    const scene = this.mountedScene;
+    this.mountedScene = null;
     if (!this.stage) return;
 
-    if (!this.scene || !this.sceneMounted) {
-      this.stage.replaceChildren();
-      return;
-    }
-
     try {
-      this.scene.unmount(this.stage);
+      scene?.unmount(this.stage);
     } catch (error) {
-      this._reportSceneError('unmount', error);
+      this._reportSceneError('unmount', error, scene);
     } finally {
-      this.sceneMounted = false;
       this.stage.replaceChildren();
     }
   }
 
-  private _reportSceneError(phase: SceneErrorPhase, error: unknown): void {
+  private _reportSceneError(
+    phase: SceneErrorPhase,
+    error: unknown,
+    scene: AttractScene | null = this.mountedScene
+  ): void {
     console.error(`[attract-mode] Scene failed during ${phase}:`, error);
     this.dispatchEvent(
       new CustomEvent('attract:error', {
@@ -410,8 +463,8 @@ export class AttractModeElement extends HTMLElement {
         detail: {
           phase,
           error,
-          scene: this.scene,
-          sceneName: this.scene?.constructor.name || null
+          scene,
+          sceneName: scene?.constructor.name || null
         }
       })
     );
@@ -428,7 +481,7 @@ export class AttractModeElement extends HTMLElement {
 
       this.lastSize = { width, height };
       try {
-        this.scene?.resize?.(width, height);
+        this.mountedScene?.resize?.(width, height);
       } catch (error) {
         this._reportSceneError('resize', error);
       }
@@ -581,121 +634,29 @@ export class AttractModeElement extends HTMLElement {
     }
   }
 
-  async enter(): Promise<void> {
-    if (this.isActive || document.hidden || this._isBlocked || !this.isConnected) return;
+  enter(): Promise<void> {
+    if (this.isActive || document.hidden || this._isBlocked || !this.isConnected) {
+      return Promise.resolve();
+    }
 
-    const stage = this._ensureStage();
-    const opId = ++this.operationId;
-    this.isActive = true;
-    this.lifecycleState = 'mounting';
+    this._ensureStage();
     this.lastPointer = null;
-
     if (this.idleTimer !== null) {
       clearTimeout(this.idleTimer);
       this.idleTimer = null;
     }
-    if (this.exitTimer !== null) {
-      clearTimeout(this.exitTimer);
-      this.exitTimer = null;
-    }
-
     this.previousFocus =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
-    let wakeLockAcquired = false;
-    if ('wakeLock' in navigator && navigator.wakeLock) {
-      try {
-        const sentinel = await navigator.wakeLock.request('screen');
-        if (!this.isCurrentOperation(opId)) {
-          await sentinel.release().catch(() => {});
-          return;
-        }
-        this.wakeLock = sentinel;
-        wakeLockAcquired = true;
-      } catch (_) {
-        // Fails gracefully if battery saver or permission policy blocks wake lock
-      }
-    }
-
-    if (!this.isCurrentOperation(opId)) return;
-
-    // Repeat if setScene() replaced the scene while it was mounting.
-    let version: number;
-    do {
-      version = this.sceneVersion;
-      this._safeUnmount();
-      await this._mountCurrentScene(opId);
-    } while (this.isCurrentOperation(opId) && version !== this.sceneVersion);
-
-    if (!this.isCurrentOperation(opId)) {
-      if (!this.isActive) this._safeUnmount();
-      return;
-    }
-
-    this._startObservingResize();
-    this.classList.add('active');
-    this.lifecycleState = 'active';
-    stage.focus({ preventScroll: true });
-
-    this.dispatchEvent(
-      new CustomEvent('attract:start', {
-        bubbles: true,
-        detail: { wakeLockAcquired }
-      })
-    );
+    const settled = new Promise<void>((resolve) => this.enterWaiters.push(resolve));
+    this.wakeRequest = this.requestWakeLock();
+    this.send({ type: 'enter' });
+    return settled;
   }
 
-  async exit(): Promise<void> {
-    if (!this.isActive) return;
-
-    this.operationId += 1;
-    this.isActive = false;
-    this.lifecycleState = 'exiting';
-    this.lastActivityCheck = performance.now();
-
-    this._stopObservingResize();
-    this.classList.remove('active');
-    this.resetIdleTimer();
-
-    const focusTarget = this.previousFocus;
-    this.previousFocus = null;
-
-    this.dispatchEvent(
-      new CustomEvent('attract:stop', {
-        bubbles: true,
-        detail: null
-      })
-    );
-
-    if (focusTarget && focusTarget.isConnected) {
-      focusTarget.focus({ preventScroll: true });
-    }
-
-    const pendingWakeLock = this.wakeLock;
-    this.wakeLock = null;
-    if (pendingWakeLock) {
-      void pendingWakeLock.release().catch(() => {});
-    }
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const delay = reducedMotion ? 0 : this.fadeMs + 50;
-
-    if (this.exitTimer !== null) {
-      clearTimeout(this.exitTimer);
-    }
-
-    this.exitTimer = setTimeout(() => {
-      this.exitTimer = null;
-      if (!this.isActive) {
-        this._safeUnmount();
-        if (this.templateRefreshPending) {
-          this.stage = null;
-          this.shadowRoot?.replaceChildren();
-          this.templateRefreshPending = false;
-        }
-        this.lifecycleState = 'idle';
-      }
-    }, delay);
+  exit(): Promise<void> {
+    if (this.isActive) this.send({ type: 'exit' });
+    return Promise.resolve();
   }
 
   override addEventListener<K extends keyof AttractEventMap>(

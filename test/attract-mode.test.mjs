@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { JSDOM } from 'jsdom';
+
+const dom = new JSDOM('<body></body>', { pretendToBeVisual: true });
+for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CustomEvent', 'Event',
+  'HTMLTemplateElement', 'HTMLDivElement', 'HTMLMediaElement', 'HTMLIFrameElement', 'Document',
+  'ShadowRoot', 'DOMException', 'AbortController', 'AbortSignal']) {
+  globalThis[key] = dom.window[key];
+}
+Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });
+window.matchMedia = () => ({ matches: false });
+await import('../public/dist/os/attract-mode.js');
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const scene = (name, log = []) => ({
+  async mount(stage, signal) {
+    await wait(20);
+    if (signal.aborted) return; // scene contract: add nothing after abort
+    stage.append(name); log.push(`mount ${name}`); },
+  unmount() { log.push(`unmount ${name}`); }
+});
+function setup(t) {
+  const el = document.createElement('attract-mode');
+  el.setAttribute('timeout', '100000');
+  el.setAttribute('fade-ms', '10');
+  const events = [];
+  for (const type of ['start', 'stop', 'error']) {
+    el.addEventListener(`attract:${type}`, () => events.push(type));
+  }
+  document.body.append(el);
+  t.after(() => el.remove());
+  const text = () => el.shadowRoot.getElementById('stage').textContent;
+  return { el, events, text };
+}
+
+test('missing attributes use the defaults', () => {
+  const el = document.createElement('attract-mode');
+  assert.deepEqual([el.timeout, el.fadeMs, el.mountTimeout], [10000, 600, 5000]);
+});
+
+test('enter shows the scene, exit unmounts it after the fade', async (t) => {
+  const { el, events } = setup(t);
+  const log = [];
+  el.setScene(scene('A', log));
+  await el.enter();
+  assert.equal(el.state, 'active');
+  await el.exit();
+  assert.equal(el.state, 'exiting');
+  await wait(100);
+  assert.equal(el.state, 'idle');
+  assert.deepEqual(events, ['start', 'stop']);
+  assert.deepEqual(log, ['mount A', 'unmount A']);
+});
+
+test('setScene during mount shows the new scene', async (t) => {
+  const { el, events, text } = setup(t);
+  el.setScene(scene('A'));
+  const entered = el.enter();
+  await wait(5);
+  el.setScene(scene('B'));
+  await entered;
+  await wait(30);
+  assert.equal(el.state, 'active');
+  assert.ok(el.classList.contains('active'));
+  assert.equal(text(), 'B');
+  assert.deepEqual(events, ['start']);
+});
+
+test('exit during mount never shows', async (t) => {
+  const { el, events } = setup(t);
+  el.setScene(scene('A'));
+  const entered = el.enter();
+  await el.exit();
+  await entered;
+  await wait(40);
+  assert.equal(el.state, 'idle');
+  assert.deepEqual(events, ['stop']);
+});
+
+test('a broken scene leaves attract mode, and the listener can replace it', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const { el, events, text } = setup(t);
+  el.addEventListener('attract:error', () => el.setScene(scene('B')));
+  el.setScene({ mount() { throw new Error('crash'); }, unmount() {} });
+  await el.enter();
+  assert.equal(el.state, 'idle');
+  assert.deepEqual(events, ['stop', 'error']);
+  await el.enter();
+  assert.equal(text(), 'B');
+});
+
+test('removing the element cleans up', async (t) => {
+  const { el, events } = setup(t);
+  const log = [];
+  el.setScene(scene('A', log));
+  await el.enter();
+  el.remove();
+  assert.equal(el.state, 'disconnected');
+  assert.deepEqual(events, ['start', 'stop']);
+  assert.ok(log.includes('unmount A'));
+});
