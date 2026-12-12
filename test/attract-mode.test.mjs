@@ -145,3 +145,19 @@ test('the screen wake lock is opt-in', async (t) => {
   await el.enter();
   assert.equal(requests, 1);
 });
+
+test('a failure on a timed playlist change closes attract mode', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const { PlaylistScene } = await import('../public/dist/programs/playlist-scene.js');
+  const { el, events } = setup(t);
+  el.setScene(new PlaylistScene({
+    items: [
+      { scene: scene('A'), durationMs: 10 },
+      { scene: { mount() { throw new Error('crash'); }, unmount() {} } }
+    ]
+  }));
+  await el.enter();
+  await wait(200);
+  assert.equal(el.state, 'idle');
+  assert.deepEqual(events, ['start', 'stop', 'error']);
+});

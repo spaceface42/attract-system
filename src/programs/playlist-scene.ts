@@ -26,6 +26,7 @@ export class PlaylistScene implements AttractScene {
 
   private stage: HTMLElement | null = null;
   private parentSignal: AbortSignal | null = null;
+  private reportError: ((error: unknown) => void) | undefined;
   private stepAbortController: AbortController | null = null;
   private advanceTimer: ReturnType<typeof setTimeout> | null = null;
   private mountedScene: AttractScene | null = null;
@@ -53,7 +54,12 @@ export class PlaylistScene implements AttractScene {
     return this.mountedScene;
   }
 
-  async mount(stage: HTMLElement, signal: AbortSignal): Promise<void> {
+  async mount(
+    stage: HTMLElement,
+    signal: AbortSignal,
+    reportError?: (error: unknown) => void
+  ): Promise<void> {
+    this.reportError = reportError;
     this.stage = stage;
     this.parentSignal = signal;
     this.lastSize = null;
@@ -134,7 +140,7 @@ export class PlaylistScene implements AttractScene {
     parentSignal.addEventListener('abort', onParentAbort, { once: true });
 
     try {
-      await entry.scene.mount(this.stage, stepController.signal);
+      await entry.scene.mount(this.stage, stepController.signal, this.reportError);
 
       if (
         parentSignal.aborted ||
@@ -158,7 +164,14 @@ export class PlaylistScene implements AttractScene {
       if (hasNext) {
         const delay = entry.durationMs ?? this.defaultDurationMs;
         this.advanceTimer = setTimeout(() => {
-          void this.activateIndex((this.currentIndex + 1) % this.items.length, parentSignal);
+          this.activateIndex((this.currentIndex + 1) % this.items.length, parentSignal).catch(
+            (error: unknown) => {
+              if (parentSignal.aborted) return;
+              if (error instanceof DOMException && error.name === 'AbortError') return;
+              if (this.reportError) this.reportError(error);
+              else console.error('PlaylistScene: scene change failed', error);
+            }
+          );
         }, delay);
       }
     } catch (error) {

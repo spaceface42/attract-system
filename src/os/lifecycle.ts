@@ -100,6 +100,6 @@ export function transition(state: LifecycleState, event: LifecycleEvent): Transi
     case 'failed':
       if (event.ticket !== ticket) return ignore;
       if (phase === 'mounting') return to('idle', { type: 'unmount' });
-      return phase === 'swapping' ? leave() : ignore;
+      return visible ? leave() : ignore; // swap or runtime failure
   }
 }
