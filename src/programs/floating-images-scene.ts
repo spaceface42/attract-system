@@ -257,7 +257,13 @@ export class FloatingImagesScene implements AttractScene {
         x = pos.x;
         y = pos.y;
       } else {
-        const pos = pickSeparatedRandomPosition(width, height, bounds, placedCenters);
+        const pos = pickSeparatedRandomPosition({
+          width,
+          height,
+          boundsWidth: bounds.width,
+          boundsHeight: bounds.height,
+          placedCenters
+        });
         x = pos.x;
         y = pos.y;
       }

@@ -10,7 +10,7 @@
     "build:starter": "node bin/build-app.mjs starter",
     "build:cursor": "node bin/build-app.mjs cursor",
     "build:barebone": "node bin/build-app.mjs barebone",
-    "test": "npm run build && node --test test/placement.test.mjs test/lifecycle.test.mjs test/attract-mode.test.mjs test/boundaries.test.mjs test/scene-host.test.mjs",
+    "test": "npm run build && node --test \"test/*.test.mjs\"",
     "start:spaceface": "npm run build:spaceface && npm run serve",
     "start:demo": "npm run build:demo && npm run serve",
     "start:starter": "npm run build:starter && npm run serve",
