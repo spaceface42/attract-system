@@ -23,6 +23,19 @@
     <div id="slideshow"></div>
   </main>
 
+
+
+  <!-- Unwraps into Light DOM (inherits page CSS) -->
+<html-partial src="./partials/header.html"></html-partial>
+
+<!-- Encapsulated in Shadow DOM (partial's <style> won't leak out) -->
+<html-partial src="./partials/main.html" shadow></html-partial>
+
+<!-- Keeps the <html-partial> wrapper node in the DOM -->
+<html-partial src="./partials/sidebar.html" keep-host></html-partial>
+
+
+
   <attract-mode id="attract"></attract-mode>
 
   <script type="module" src="./dist/app/demo/boot.js"></script>

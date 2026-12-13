@@ -7,6 +7,7 @@
     "build": "node bin/build-app.mjs spaceface",
     "build:spaceface": "node bin/build-app.mjs spaceface",
     "build:demo": "node bin/build-app.mjs demo",
+    "build:demo:prod": "node bin/build-app.mjs demo --embed",
     "build:starter": "node bin/build-app.mjs starter",
     "build:cursor": "node bin/build-app.mjs cursor",
     "build:barebone": "node bin/build-app.mjs barebone",
