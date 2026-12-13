@@ -7,11 +7,13 @@ const REARM_INTERVAL_MS = 250;
 export class IdleTracker {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private pointer: { x: number; y: number } | null = null;
-  private lastActivity = 0;
+  private lastActivity = Number.NEGATIVE_INFINITY;
+
+  constructor(private readonly nowFn: () => number = () => performance.now()) {}
 
   start(ms: number, onIdle: () => void): void {
     this.stop();
-    this.timer = setTimeout(onIdle, ms);
+    this.timer = setTimeout(onIdle, Math.max(0, ms));
   }
 
   stop(): void {
@@ -20,12 +22,12 @@ export class IdleTracker {
   }
 
   markActivity(): void {
-    this.lastActivity = performance.now();
+    this.lastActivity = this.nowFn();
   }
 
   /** Throttles timer restarts while the pointer keeps moving */
   shouldRestart(): boolean {
-    if (performance.now() - this.lastActivity <= REARM_INTERVAL_MS) return false;
+    if (this.nowFn() - this.lastActivity <= REARM_INTERVAL_MS) return false;
     this.markActivity();
     return true;
   }
