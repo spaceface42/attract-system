@@ -1,5 +1,5 @@
 import type { AttractScene } from '../os/attract-mode.js';
-import { clamp } from '../lib/gaussian-placement.js';
+import { clamp } from '../lib/math.js';
 // import { loadImage } from '../os/assets.js';
 
 export interface SlidePlayerSceneOptions {

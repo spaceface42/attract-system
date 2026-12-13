@@ -1,9 +1,6 @@
 import type { AttractScene } from '../os/attract-mode.js';
-import {
-  clamp,
-  pickGaussianPosition,
-  randomBetween
-} from '../lib/gaussian-placement.js';
+import { clamp, randomBetween } from '../lib/math.js';
+import { pickGaussianPosition, pickSeparatedRandomPosition } from '../lib/placement.js';
 import { globalScheduler } from '../os/scheduler.js';
 
 interface MotionItem {
@@ -314,40 +311,6 @@ export class FloatingImagesScene implements AttractScene {
       this.hoveredItem = null;
     }
   };
-}
-
-export function pickSeparatedRandomPosition(
-  width: number,
-  height: number,
-  bounds: { width: number; height: number },
-  placedCenters: ReadonlyArray<{ x: number; y: number }>
-): { x: number; y: number } {
-  const maxX = Math.max(0, bounds.width - width);
-  const maxY = Math.max(0, bounds.height - height);
-  const minDistance = Math.max(18, Math.min(width, height) * 0.9);
-  let best = { x: 0, y: 0 };
-  let bestDistance = -1;
-
-  for (let attempt = 0; attempt < 48; attempt += 1) {
-    const x = randomBetween(0, maxX);
-    const y = randomBetween(0, maxY);
-    const center = { x: x + width * 0.5, y: y + height * 0.5 };
-    const nearestDistance = placedCenters.length === 0
-      ? Number.POSITIVE_INFINITY
-      : Math.min(
-          ...placedCenters.map((point) =>
-            Math.hypot(point.x - center.x, point.y - center.y)
-          )
-        );
-
-    if (nearestDistance > bestDistance) {
-      best = { x, y };
-      bestDistance = nearestDistance;
-    }
-    if (nearestDistance >= minDistance) return { x, y };
-  }
-
-  return best;
 }
 
 function nonNegativeFinite(value: number | undefined, fallback: number): number {

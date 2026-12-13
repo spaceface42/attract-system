@@ -11,3 +11,10 @@ test('os/ and drivers/ never import a program', () => {
     }
   }
 });
+
+test('lib/ depends on nothing outside itself', () => {
+  for (const file of fs.readdirSync('src/lib')) {
+    const source = fs.readFileSync(`src/lib/${file}`, 'utf8');
+    assert.doesNotMatch(source, /from\s*'\.\.\//, `src/lib/${file}`);
+  }
+});

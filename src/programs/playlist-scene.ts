@@ -1,3 +1,4 @@
+import { wrapIndex } from '../lib/math.js';
 import type { AttractScene } from '../os/attract-mode.js';
 
 export interface PlaylistItem {
@@ -69,8 +70,7 @@ export class PlaylistScene implements AttractScene {
     this.parentSignal = signal;
     this.lastSize = null;
 
-    const normalizedStart =
-      ((this.startIndex % this.items.length) + this.items.length) % this.items.length;
+    const normalizedStart = wrapIndex(this.startIndex, this.items.length);
 
     await this.activateIndex(normalizedStart, signal);
   }
@@ -105,8 +105,7 @@ export class PlaylistScene implements AttractScene {
   /** Manually jump to a specific scene index while mounted */
   async goTo(targetIndex: number): Promise<void> {
     if (!this.stage || !this.parentSignal || this.parentSignal.aborted) return;
-    const normalized =
-      ((targetIndex % this.items.length) + this.items.length) % this.items.length;
+    const normalized = wrapIndex(targetIndex, this.items.length);
     await this.step(normalized, this.parentSignal);
   }
 

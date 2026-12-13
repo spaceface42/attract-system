@@ -12,6 +12,7 @@ The plan for what comes next is in [`roadmap.md`](roadmap.md).
 | :--- | :--- | :--- |
 | `src/os/` | Kernel: decides what happens | Never imports a program |
 | `src/drivers/` | Input, visibility, media, resize, wake lock | Report only, no decisions |
+| `src/lib/` | Math and placement helpers | Depends on nothing |
 | `src/programs/` | Scenes and the cursor | Do the visible work |
 | `src/app/` | One folder per app | Configuration and page code |
 
