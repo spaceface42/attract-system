@@ -14,6 +14,9 @@ export interface PlaylistSceneOptions {
   defaultDurationMs?: number;
   /** Loop back to the first scene after the last one (default: true) */
   loop?: boolean;
+  /** Max ms a later scene may take to mount (default: 5000). The first one
+   *  is covered by the element's mount-timeout. */
+  stepTimeoutMs?: number;
   /** Start from a specific zero-based index on mount (default: 0) */
   startIndex?: number;
 }
@@ -22,6 +25,7 @@ export class PlaylistScene implements AttractScene {
   private readonly items: readonly PlaylistItem[];
   private readonly defaultDurationMs: number;
   private readonly loop: boolean;
+  private readonly stepTimeoutMs: number;
   private readonly startIndex: number;
 
   private stage: HTMLElement | null = null;
@@ -41,6 +45,7 @@ export class PlaylistScene implements AttractScene {
     this.items = options.items;
     this.defaultDurationMs = options.defaultDurationMs ?? 10000;
     this.loop = options.loop ?? true;
+    this.stepTimeoutMs = options.stepTimeoutMs ?? 5000;
     this.startIndex = options.startIndex ?? 0;
   }
 
@@ -102,7 +107,7 @@ export class PlaylistScene implements AttractScene {
     if (!this.stage || !this.parentSignal || this.parentSignal.aborted) return;
     const normalized =
       ((targetIndex % this.items.length) + this.items.length) % this.items.length;
-    await this.activateIndex(normalized, this.parentSignal);
+    await this.step(normalized, this.parentSignal);
   }
 
   /** Manually advance to the next scene */
@@ -110,10 +115,26 @@ export class PlaylistScene implements AttractScene {
     if (!this.stage || !this.parentSignal || this.parentSignal.aborted) return;
     const nextIdx = this.currentIndex + 1;
     if (nextIdx >= this.items.length && !this.loop) return;
-    await this.activateIndex(nextIdx % this.items.length, this.parentSignal);
+    await this.step(nextIdx % this.items.length, this.parentSignal);
   }
 
-  private async activateIndex(targetIndex: number, parentSignal: AbortSignal): Promise<void> {
+  /** A change after the first mount: time-limited, failures go to the kernel */
+  private async step(index: number, parentSignal: AbortSignal): Promise<void> {
+    try {
+      await this.activateIndex(index, parentSignal, this.stepTimeoutMs);
+    } catch (error) {
+      if (parentSignal.aborted) return;
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      if (!this.reportError) throw error;
+      this.reportError(error);
+    }
+  }
+
+  private async activateIndex(
+    targetIndex: number,
+    parentSignal: AbortSignal,
+    timeoutMs?: number
+  ): Promise<void> {
     if (!this.stage || parentSignal.aborted) return;
 
     this.clearTimersAndAbortStep();
@@ -140,7 +161,10 @@ export class PlaylistScene implements AttractScene {
     parentSignal.addEventListener('abort', onParentAbort, { once: true });
 
     try {
-      await entry.scene.mount(this.stage, stepController.signal, this.reportError);
+      const mounting = entry.scene.mount(this.stage, stepController.signal, this.reportError);
+      await (timeoutMs === undefined
+        ? mounting
+        : withTimeout(mounting, timeoutMs, stepController));
 
       if (
         parentSignal.aborted ||
@@ -164,13 +188,8 @@ export class PlaylistScene implements AttractScene {
       if (hasNext) {
         const delay = entry.durationMs ?? this.defaultDurationMs;
         this.advanceTimer = setTimeout(() => {
-          this.activateIndex((this.currentIndex + 1) % this.items.length, parentSignal).catch(
-            (error: unknown) => {
-              if (parentSignal.aborted) return;
-              if (error instanceof DOMException && error.name === 'AbortError') return;
-              if (this.reportError) this.reportError(error);
-              else console.error('PlaylistScene: scene change failed', error);
-            }
+          this.step((this.currentIndex + 1) % this.items.length, parentSignal).catch(
+            (error: unknown) => console.error('PlaylistScene: scene change failed', error)
           );
         }, delay);
       }
@@ -199,5 +218,27 @@ export class PlaylistScene implements AttractScene {
   /** Useful guard if callers inspect whether a scene swap is mid-flight */
   get isTransitioning(): boolean {
     return this.transitioning;
+  }
+}
+
+/** Rejects and aborts the step if a mount neither finishes nor fails in time */
+async function withTimeout(
+  mounting: void | Promise<void>,
+  ms: number,
+  controller: AbortController
+): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const cancel = (): void => clearTimeout(timer);
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`Playlist scene mount timed out after ${ms}ms`));
+      controller.abort();
+    }, ms);
+    controller.signal.addEventListener('abort', cancel, { once: true });
+  });
+  try {
+    await Promise.race([mounting, timeout]);
+  } finally {
+    cancel();
   }
 }

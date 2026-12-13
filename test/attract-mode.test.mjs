@@ -180,3 +180,20 @@ test('a partial skips broken images', async (t) => {
   assert.equal(el.state, 'active');
   assert.equal(el.shadowRoot.querySelectorAll('#stage img').length, 1);
 });
+
+test('a hung scene on a timed playlist change closes attract mode', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const { PlaylistScene } = await import('../public/dist/programs/playlist-scene.js');
+  const { el, events } = setup(t);
+  el.setScene(new PlaylistScene({
+    stepTimeoutMs: 20,
+    items: [
+      { scene: scene('A'), durationMs: 10 },
+      { scene: { mount: () => new Promise(() => {}), unmount() {} } }
+    ]
+  }));
+  await el.enter();
+  await wait(200);
+  assert.equal(el.state, 'idle');
+  assert.deepEqual(events, ['start', 'stop', 'error']);
+});
