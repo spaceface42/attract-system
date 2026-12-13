@@ -1,6 +1,29 @@
 # Attract Mode System (`<attract-mode>` + `<ascii-cursor>`)
 
-A zero-dependency, Shadow DOM Web Component suite built in strict TypeScript for managing fullscreen ambient screensavers, idle states, and interactive ASCII pointer trails in modern web applications.
+A website screensaver built like a tiny operating system, in strict TypeScript with no runtime dependencies. After a period of inactivity a fullscreen scene fades in; any input closes it.
+
+The plan for what comes next is in [`roadmap.md`](roadmap.md).
+
+---
+
+## How It Fits Together
+
+| Folder | Role | Rule |
+| :--- | :--- | :--- |
+| `src/os/` | Kernel: decides what happens | Never imports a program |
+| `src/drivers/` | Input, visibility, media, resize, wake lock | Report only, no decisions |
+| `src/programs/` | Scenes and the cursor | Do the visible work |
+| `src/app/` | One folder per app | Configuration and page code |
+
+| Kernel file | Job |
+| :--- | :--- |
+| `lifecycle.ts` | Pure state machine; every state change goes through `transition()` |
+| `attract-mode.ts` | The `<attract-mode>` element, connecting the parts |
+| `scene-host.ts` | Mounting, mount timeout, resize and scene errors |
+| `idle.ts` | Idle timer, pointer movement, blocking rules |
+| `display.ts` | Shadow DOM, fade and focus |
+| `app-kernel.ts` | `bootAttractApp()`: starts an app from one configuration |
+| `types.ts`, `scheduler.ts`, `assets.ts` | Shared contracts, the animation loop, image loading |
 
 ---
 
@@ -13,7 +36,8 @@ attract-system/
 ├── .gitignore                        # Ignores node_modules/, public/, *.tsbuildinfo, .DS_Store
 ├── package.json                      # Per-app build & serve scripts
 ├── tsconfig.json                     # Strict ES2022 compiler config (src/ -> public/dist/)
-├── README.md                         # System architecture & API documentation
+├── readme.md                         # This file
+├── test/                             # Node tests (jsdom)
 ├── public/                           # Generated build output (wiped & rebuilt per app)
 │   ├── index.html                    # Copied from the active src/app/<name>/index.html
 │   ├── scenes/                       # Copied app partials (when used by the active app)
@@ -57,14 +81,19 @@ attract-system/
    npm run start:cursor
    ```
 
-3. **Build-only commands** (without starting the HTTP server):
+3. **Test** (builds, then runs `test/`; also runs in CI):
+   ```bash
+   npm test
+   ```
+
+4. **Build-only commands** (without starting the HTTP server):
    ```bash
    npm run build:spaceface
    npm run build:starter
    npm run build:cursor
    ```
 
-4. **Serve an already-built `public/` directory:**
+5. **Serve an already-built `public/` directory:**
    ```bash
    npm run serve
    ```
@@ -78,90 +107,26 @@ attract-system/
 
 ## Quick Start
 
-`<attract-mode>` can be declared in HTML or created dynamically. `<ascii-cursor>` is opt-in: it is used only when the HTML contains the element, or when an app explicitly creates it in `boot.ts`. `<attract-mode>` uses `<template id="attract-mode-template">` when present; otherwise it creates a transparent built-in stage so dynamic bootstrapping still works. Use a template when an app needs custom overlay styling:
-
-```html
-<template id="attract-mode-template">
-  <style>
-    :host {
-      --fade-duration: 600ms;
-      position: fixed;
-      inset: 0;
-      background: var(--attract-background, rgba(248, 250, 252, 0.96));
-      z-index: 9999;
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transition: opacity var(--fade-duration) ease, visibility 0s linear var(--fade-duration);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    :host(.active) {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
-      cursor: none;
-      transition: opacity var(--fade-duration) ease, visibility 0s linear 0s;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      :host, :host(.active) {
-        transition: none;
-      }
-    }
-    #stage {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      outline: none;
-    }
-  </style>
-  <div id="stage" part="stage" tabindex="-1" role="region" aria-label="Ambient Attract Screen"></div>
-</template>
-
-<script type="module" src="./dist/app/starter/boot.js"></script>
-```
-
 ```ts
-import '../../os/attract-mode.js';
-import '../../programs/ascii-cursor.js';
-import type { AttractModeElement } from '../../os/attract-mode.js';
-import type { AsciiCursor } from '../../programs/ascii-cursor.js';
+import '../../programs/ascii-cursor.js'; // only if the page has <ascii-cursor>
+import { bootAttractApp } from '../../os/app-kernel.js';
 import { DebugScene } from '../../programs/debug-scene.js';
 
-const attract = document.createElement('attract-mode') as AttractModeElement;
-attract.id = 'attract';
-attract.setAttribute('timeout', '5000');
-attract.setAttribute('fade-ms', '600');
-attract.setAttribute('mount-timeout', '5000');
-document.body.appendChild(attract as unknown as HTMLElement);
-
-const cursor = document.createElement('ascii-cursor') as AsciiCursor;
-cursor.configure({ glyphColor: '#0284c7', blendMode: 'multiply' });
-document.body.appendChild(cursor as unknown as HTMLElement);
-
-attract.setScene(
-  new DebugScene({
-    title: 'STARTER STAGE READY',
-    accentColor: '#0284c7',
-    showGrid: true
-  })
-);
-
-// Pause background loops and disable the pointer trail while attract mode is active
-attract.signal.subscribe((isActive) => {
-  document.getElementById('app')!.inert = isActive;
-  if (isActive) {
-    cursor.setAttribute('disabled', '');
-  } else {
-    cursor.removeAttribute('disabled');
+bootAttractApp({
+  timeoutMs: 60000,
+  scenes: { standby: new DebugScene({ title: 'STANDBY' }) },
+  initialScene: 'standby',
+  onAttractStateChange: (isActive) => {
+    document.getElementById('app')!.inert = isActive;
   }
 });
 ```
+
+`bootAttractApp` uses the `<attract-mode>` element in the page, or creates one. It configures an existing `<ascii-cursor>` and hides it during standby, but does not create or import it. Other options: `fadeMs`, `mountTimeoutMs`, `wakeLock`, `ignoreMedia`, `cursor`.
+
+### Custom Stage Styling
+
+`<attract-mode>` clones `<template id="attract-mode-template">` into its Shadow DOM when present, and uses a transparent built-in stage otherwise. A custom template must contain a `<div id="stage" tabindex="-1">`, and style `:host` as hidden and `:host(.active)` as visible. See `src/app/starter/index.html`.
 
 ---
 
@@ -176,16 +141,17 @@ attract.signal.subscribe((isActive) => {
 | `mount-timeout` | `attract.mountTimeout` (`number`) | `5000` | Max ms allowed for an async `mount()` before aborting and emitting `attract:error`. |
 | `template-id` | — | `'attract-mode-template'` | Optional ID of the `<template>` element cloned into Shadow DOM for `#stage`; a built-in transparent stage is used when it is missing. |
 | `disabled` | `attract.disabled` (`boolean`) | `false` | Disables idle tracking and exits immediately if active. |
+| `wake-lock` | — | `false` | Keeps the screen on during standby. Off by default so visitors' screens can sleep. |
 | `ignore-media` | — | `false` | When present, allows attract mode to trigger while `<video>` or `<audio>` is playing. |
 
 ### Instance Methods & Getters
 
 * **`attract.setScene(scene: AttractScene | null)`**: Attaches or hot-swaps a scene plugin. Safely aborts and unmounts any active scene before mounting the replacement.
-* **`attract.enter(): Promise<void>`**: Manually activates attract mode (requests `ScreenWakeLock`, mounts the scene with a fresh `AbortSignal` and `operationId`, starts the stage `ResizeObserver`, and fades in).
-* **`attract.exit(): Promise<void>`**: Manually exits attract mode (releases `ScreenWakeLock`, disconnects `ResizeObserver`, restores previous focus, fades out, and unmounts the scene after the transition).
+* **`attract.enter(): Promise<void>`**: Enters attract mode. Resolves once the scene is visible or the attempt has ended.
+* **`attract.exit(): Promise<void>`**: Exits attract mode. The scene is unmounted after the fade.
 * **`attract.resetIdleTimer(): void`**: Resets the inactivity countdown.
 * **`attract.signal: ReadonlySignal<boolean>`**: Read-only reactive view of the active state (`attract.signal.value` and `attract.signal.subscribe(fn)`).
-* **`attract.state`**: Lifecycle state: `disconnected`, `idle`, `mounting`, `active`, or `exiting`.
+* **`attract.state`**: Lifecycle state: `disconnected`, `idle`, `mounting` (also while swapping scenes), `active`, or `exiting`.
 
 ### Custom Events
 
@@ -195,13 +161,13 @@ attract.signal.subscribe((isActive) => {
 | `attract:stop` | `null` | User input detected (`>10px` pointer move, click, key, wheel), tab hidden, or `exit()` called. |
 | `attract:resize` | `{ width: number, height: number }` | Stage dimensions changed while attract mode is active. |
 | `attract:visibility` | `{ hidden: boolean }` | Document visibility state changed (`visibilitychange`). |
-| `attract:error` | `{ phase: 'mount' \| 'resize' \| 'unmount', error: unknown, scene: AttractScene \| null, sceneName: string \| null }` | A scene plugin threw an error or exceeded `mount-timeout`. |
+| `attract:error` | `{ phase: 'mount' \| 'runtime' \| 'resize' \| 'unmount', error: unknown, scene: AttractScene \| null, sceneName: string \| null }` | A scene plugin threw an error or exceeded `mount-timeout`. |
 
 ---
 
 ## `<ascii-cursor>` Element API
 
-A self-contained, Shadow DOM `<canvas>` pointer trail component (`src/programs/ascii-cursor.ts`) that renders organic, noise-modulated ASCII glyphs (`-`, `>`, `o`) on pointer movement and automatically stops its `requestAnimationFrame` loop once all cells decay.
+A self-contained, Shadow DOM `<canvas>` pointer trail component (`src/programs/ascii-cursor.ts`) that renders organic, noise-modulated ASCII glyphs (`-`, `>`, `o`) on pointer movement and leaves the shared `FrameScheduler` loop once all cells decay.
 
 ### Attributes & `configure(options)`
 
@@ -221,7 +187,7 @@ A self-contained, Shadow DOM `<canvas>` pointer trail component (`src/programs/a
 
 ## Built-In Safeguards
 
-* **Operation-Token & Race Protection**: Every `enter()` and `setScene()` increments a monotonic `operationId` alongside a per-mount `AbortController`, ensuring late-resolving `WakeLock` requests or superseded async mounts release cleanly and never overwrite a newer state.
+* **Race Protection**: Each mount carries a ticket in the state machine; results from a replaced scene are ignored, and its `AbortSignal` is aborted.
 * **Throttled Presence Detection**: While awake on the main page, `pointermove` resets are throttled to once every `250ms`. While in attract mode, pointer movement wakes immediately once distance exceeds `10px` (ignoring optical sensor jitter).
 * **Startup & Live Media / `<iframe>` Awareness**: Scans already-playing `<video>` and `<audio>` elements on connect and listens in capture phase for `play`/`pause`/`ended` events, pausing the idle timer during playback (unless `ignore-media` is set) or while focus is inside an `<iframe>`.
 * **Error Isolation & Guaranteed Cleanup**: Plugin exceptions and stalled mounts (`mount-timeout`) are caught, reported via `attract:error`, and isolated so the user is never trapped on a broken overlay; `stage.replaceChildren()` guarantees clean DOM teardown on unmount.
@@ -231,21 +197,30 @@ A self-contained, Shadow DOM `<canvas>` pointer trail component (`src/programs/a
 
 ## Scene Plugin Contract (`AttractScene`)
 
-Every scene plugin implements the `AttractScene` interface exported from `src/os/attract-mode.ts`:
+Defined in `src/os/types.ts`:
 
 ```ts
 export interface AttractScene {
-  mount(stage: HTMLElement, signal: AbortSignal): void | Promise<void>;
+  mount(
+    stage: HTMLElement,
+    signal: AbortSignal,
+    reportError?: (error: unknown) => void
+  ): Promise<void> | void;
   resize?(width: number, height: number): void;
   unmount(stage: HTMLElement): void;
 }
 ```
+
+* Add nothing to the stage after `signal` is aborted.
+* Use `reportError` for failures that happen after `mount()` has finished.
+* Scenes are ambient: any click, key or larger pointer movement closes attract mode, so controls inside a scene cannot be used.
 
 ### Included Scene Modules & Helpers
 
 * **`DebugScene` (`src/programs/debug-scene.ts`)**: Displays live stage pixel dimensions, `devicePixelRatio`, aspect ratio, and active uptime on an optional grid background.
 * **`SlideshowScene` (`src/programs/slideshow-scene.ts`)**: GPU-composited Ken Burns photo slideshow using the Web Animations API and off-thread `loadImage()` decoding.
 * **`FloatingImagesScene` (`src/programs/floating-images-scene.ts`)**: Sub-pixel `translate3d` ambient physics scene with soft item-to-item steering repulsion over declarative HTML partials or templates.
-* **`PlaylistScene` (`src/programs/playlist-scene.ts`)**: Composes multiple `AttractScene` instances into an automated timed rotation loop.
+* **`PlaylistScene` (`src/programs/playlist-scene.ts`)**: Rotates scenes on a timer. `stepTimeoutMs` (default 5000) limits how long each later scene may take to mount.
+* **`SlidePlayerScene` (`src/programs/slide-player-scene.ts`)**: Autoplaying slides over markup from another scene.
 * **HTML Partial & Inline Template Loader (`src/programs/html-partial-scene.ts`)**: Loads external `.html` partials (`createHtmlPartialScene`) or inline `<template>` elements (`createInlineTemplateScene`) with Shadow DOM style isolation, relative URL rebasing, LRU caching, and asset preloading before fade-in.
 * **Async Image Helper (`loadImage(src, signal?)` in `src/os/attract-mode.ts`)**: Downloads and off-thread decodes (`img.decode()`) images while honoring `AbortSignal` cancellation.
