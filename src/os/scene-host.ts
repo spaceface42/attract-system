@@ -27,33 +27,39 @@ export class SceneHost {
   ) {}
 
   async mount(scene: AttractScene, stage: HTMLElement, options: MountOptions): Promise<void> {
+    this.controller?.abort();
+
     const controller = new AbortController();
     const { signal } = controller;
     this.controller = controller;
     this.scene = scene;
 
+    const isCurrent = (): boolean => !signal.aborted && this.controller === controller;
+
     const fail = (phase: SceneErrorPhase, error: unknown): void => {
+      if (!isCurrent()) return;
+      controller.abort();
       options.onFailed();
       this.onError(phase, error, scene);
     };
+
     const timeoutId = setTimeout(() => {
-      controller.abort();
       fail('mount', new Error(`Scene mount timed out after ${options.timeoutMs}ms`));
     }, options.timeoutMs);
     signal.addEventListener('abort', () => clearTimeout(timeoutId), { once: true });
 
     try {
       await scene.mount(stage, signal, (error) => {
-        if (!signal.aborted) fail('runtime', error);
+        fail('runtime', error);
       });
-      if (signal.aborted) return;
+      if (!isCurrent()) return;
 
       const { width, height } = stage.getBoundingClientRect();
       this.lastSize = { width, height };
       scene.resize?.(width, height);
       options.onReady();
     } catch (error) {
-      if (!signal.aborted) fail('mount', error);
+      fail('mount', error);
     } finally {
       clearTimeout(timeoutId);
     }
