@@ -24,7 +24,9 @@ export function loadImage(src: string, signal?: AbortSignal): Promise<HTMLImageE
 
     img.onload = async () => {
       try {
-        await img.decode();
+        if (typeof img.decode === 'function') {
+          await img.decode();
+        }
         if (signal?.aborted) {
           cleanup();
           reject(new DOMException('Aborted', 'AbortError'));
@@ -57,6 +59,10 @@ export async function loadImages(
   const results = await Promise.allSettled(
     sources.map((src) => loadImage(src, signal))
   );
+
+  if (signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError');
+  }
 
   const loaded: HTMLImageElement[] = [];
   for (let i = 0; i < results.length; i += 1) {
