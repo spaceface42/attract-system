@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo</title>
+  <style>
+    body { margin: 0; padding: 2rem 1rem; font-family: ui-monospace, Menlo, Consolas, monospace; background: #eef0ee; color: #161a1d; }
+    main { max-width: 32rem; margin: auto; }
+    #slideshow { border: 2px solid #161a1d; }
+    .sp-stage { aspect-ratio: 16 / 9; touch-action: pan-y; }
+    .sp-slide { display: grid; place-content: center; height: 100%; margin: 0; font-size: 2rem; color: #fff; }
+    .sp-slide[hidden] { display: none; }
+    .sp-bar { display: flex; justify-content: center; gap: 0.5rem; padding: 0.5rem; }
+    .sp-bar button { font: inherit; cursor: pointer; border: 1px solid #161a1d; background: none; min-width: 2.5rem; min-height: 2rem; }
+    .sp-bar button.active { background: #161a1d; color: #fff; }
+  </style>
+</head>
+<body>
+  <main id="app">
+    <h1>Demo</h1>
+    <p>Use the slideshow, or do nothing for 5 seconds.</p>
+    <div id="slideshow"></div>
+  </main>
+
+  <attract-mode id="attract"></attract-mode>
+
+  <script type="module" src="./dist/app/demo/boot.js"></script>
+</body>
+</html>

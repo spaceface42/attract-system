@@ -6,11 +6,13 @@
   "scripts": {
     "build": "node bin/build-app.mjs spaceface",
     "build:spaceface": "node bin/build-app.mjs spaceface",
+    "build:demo": "node bin/build-app.mjs demo",
     "build:starter": "node bin/build-app.mjs starter",
     "build:cursor": "node bin/build-app.mjs cursor",
     "build:barebone": "node bin/build-app.mjs barebone",
     "test": "npm run build && node --test test/placement.test.mjs test/lifecycle.test.mjs test/attract-mode.test.mjs test/boundaries.test.mjs test/scene-host.test.mjs",
     "start:spaceface": "npm run build:spaceface && npm run serve",
+    "start:demo": "npm run build:demo && npm run serve",
     "start:starter": "npm run build:starter && npm run serve",
     "start:cursor": "npm run build:cursor && npm run serve",
     "start:barebone": "npm run build:barebone && npm run serve",
