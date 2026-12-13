@@ -42,7 +42,8 @@ export class SlidePlayerScene implements AttractScene {
   private autoplayTimer: ReturnType<typeof setTimeout> | null = null;
   private autoplayStartTime = 0;
   private autoplayRemainingMs = 0;
-  private paused = false;
+  private held = false;       // paused by the app, e.g. during standby
+  private tabHidden = false;
 
   private controlAbortController: AbortController | null = null;
   private swipePointerId: number | null = null;
@@ -66,7 +67,7 @@ export class SlidePlayerScene implements AttractScene {
 
   async mount(stage: HTMLElement, signal: AbortSignal): Promise<void> {
     this.stage = stage;
-    this.paused = document.hidden;
+    this.tabHidden = document.hidden;
     this.autoplayRemainingMs = this.options.autoplayMs;
 
     await this.innerScene.mount(stage, signal);
@@ -80,6 +81,22 @@ export class SlidePlayerScene implements AttractScene {
     this.render();
     this.bindControls(signal);
     this.syncAutoplay();
+  }
+
+  /** Stops autoplay, keeping the slide and the time it had left */
+  pause(): void {
+    this.held = true;
+    this.syncAutoplay();
+  }
+
+  /** Continues after pause(), unless the tab is still hidden */
+  resume(): void {
+    this.held = false;
+    this.syncAutoplay();
+  }
+
+  private get paused(): boolean {
+    return this.held || this.tabHidden;
   }
 
   resize(width: number, height: number): void {
@@ -98,7 +115,7 @@ export class SlidePlayerScene implements AttractScene {
     this.swipeStage = null;
     this.stage = null;
     this.index = 0;
-    this.paused = false;
+    this.tabHidden = false;
     this.autoplayRemainingMs = this.options.autoplayMs;
 
     this.innerScene.unmount(stage);
@@ -157,7 +174,7 @@ export class SlidePlayerScene implements AttractScene {
     document.addEventListener(
       'visibilitychange',
       () => {
-        this.paused = document.hidden;
+        this.tabHidden = document.hidden;
         this.syncAutoplay();
       },
       { signal }

@@ -197,3 +197,37 @@ test('a hung scene on a timed playlist change closes attract mode', async (t) =>
   assert.equal(el.state, 'idle');
   assert.deepEqual(events, ['start', 'stop', 'error']);
 });
+
+test('a page slideshow pauses during standby and continues after it', async (t) => {
+  const { bootAttractApp } = await import('../public/dist/os/app-kernel.js');
+  const { SlidePlayerScene } = await import('../public/dist/programs/slide-player-scene.js');
+  const box = document.createElement('div');
+  const player = new SlidePlayerScene({
+    autoplayMs: 200,
+    innerScene: {
+      mount(stage) {
+        stage.innerHTML = '<p data-slideplayer-slide>1</p><p data-slideplayer-slide hidden>2</p>';
+      },
+      unmount() {}
+    }
+  });
+  await player.mount(box, new AbortController().signal);
+  const shown = () => box.querySelector('p:not([hidden])').textContent;
+
+  const { attract } = bootAttractApp({
+    timeoutMs: 100000,
+    fadeMs: 1,
+    attractSelector: '#pausing',
+    scenes: { s: scene('S') },
+    initialScene: 's',
+    pauseInStandby: [player]
+  });
+  t.after(() => { attract.remove(); player.unmount(box); });
+
+  await attract.enter();
+  await wait(300);
+  assert.equal(shown(), '1');
+  await attract.exit();
+  await wait(250);
+  assert.equal(shown(), '2');
+});

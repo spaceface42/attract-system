@@ -1,5 +1,5 @@
 import './attract-mode.js';
-import type { AttractModeElement, AttractScene } from './attract-mode.js';
+import type { AttractModeElement, AttractScene, Pausable } from './attract-mode.js';
 
 /** What the kernel needs from a cursor program. The app imports the program itself. */
 export interface CursorElement extends HTMLElement {
@@ -31,6 +31,9 @@ export interface AttractAppConfig {
   cursor?: object | false;
   /** Hide the page cursor trail automatically while attract mode is active (default: true) */
   hideCursorInAttract?: boolean;
+  /** Paused while attract mode is active and resumed afterwards. A <video> or
+   *  <audio> that is playing blocks attract mode instead, unless ignoreMedia. */
+  pauseInStandby?: readonly Pausable[];
   /** Optional lifecycle hook called immediately with current state and on every enter/exit */
   onAttractStateChange?: (isActive: boolean, attract: AttractModeElement) => void;
 }
@@ -98,6 +101,15 @@ export function bootAttractApp(config: AttractAppConfig): BootedApp {
         cursor.setAttribute('disabled', '');
       } else {
         cursor.removeAttribute('disabled');
+      }
+    }
+    for (const item of config.pauseInStandby ?? []) {
+      // One failing item must not stop the others
+      try {
+        if (isActive) item.pause();
+        else item.resume();
+      } catch (error) {
+        console.error('bootAttractApp: pause/resume failed', error);
       }
     }
     config.onAttractStateChange?.(isActive, attract);

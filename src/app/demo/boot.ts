@@ -20,6 +20,7 @@ bootAttractApp({
   timeoutMs: 5000,
   scenes: { standby: createHtmlPartialScene('./scenes/standby.html') },
   initialScene: 'standby',
+  pauseInStandby: [slideshow], // anything with pause() and resume()
   onAttractStateChange: (isActive) => {
     page.inert = isActive;
   }

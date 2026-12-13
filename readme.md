@@ -123,7 +123,7 @@ bootAttractApp({
 });
 ```
 
-`bootAttractApp` uses the `<attract-mode>` element in the page, or creates one. It configures an existing `<ascii-cursor>` and hides it during standby, but does not create or import it. Other options: `fadeMs`, `mountTimeoutMs`, `wakeLock`, `ignoreMedia`, `cursor`.
+`bootAttractApp` uses the `<attract-mode>` element in the page, or creates one. It configures an existing `<ascii-cursor>` and hides it during standby, but does not create or import it. Anything listed in `pauseInStandby` (with `pause()` and `resume()`, such as a `SlidePlayerScene` used on the page) stands still during standby. Other options: `fadeMs`, `mountTimeoutMs`, `wakeLock`, `ignoreMedia`, `cursor`.
 
 ### Custom Stage Styling
 

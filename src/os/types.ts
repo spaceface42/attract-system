@@ -30,3 +30,9 @@ export interface AttractEventMap {
     sceneName: string | null;
   }>;
 }
+
+/** Anything on the page that should stand still during standby */
+export interface Pausable {
+  pause(): void;
+  resume(): void;
+}
