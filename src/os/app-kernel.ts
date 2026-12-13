@@ -53,7 +53,9 @@ export function bootAttractApp(config: AttractAppConfig): BootedApp {
       throw new Error(`Missing <attract-mode> element (${selector})`);
     }
     attract = document.createElement('attract-mode');
-    if (selector.startsWith('#')) attract.id = selector.slice(1);
+    if (/^#[A-Za-z0-9_-]+$/.test(selector)) {
+      attract.id = selector.slice(1);
+    }
     document.body.appendChild(attract);
   }
 
