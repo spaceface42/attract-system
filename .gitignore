@@ -8,4 +8,4 @@ dist/
 
 public/
 *.patch
-src/app/demo/audio/
+src/app/*/audio/
