@@ -1,0 +1,167 @@
+diff --git a/bin/build-app.mjs b/bin/build-app.mjs
+index 7f59946..8b603a9 100644
+--- a/bin/build-app.mjs
++++ b/bin/build-app.mjs
+@@ -102,7 +102,7 @@ function embedPartialsIntoIndex(html, rootDir) {
+   if (templates.length > 0) {
+     const bundle = `\n  <!-- Embedded HTML Partials -->\n  ${templates.join('\n  ')}\n`;
+     html = html.includes('</body>')
+-      ? html.replace('</body>', `${bundle}</body>`)
++      ? html.replace('</body>', () => `${bundle}</body>`)
+       : html + bundle;
+   }
+ 
+diff --git a/src/os/html-partial.ts b/src/os/html-partial.ts
+index 44c0774..eeef934 100644
+--- a/src/os/html-partial.ts
++++ b/src/os/html-partial.ts
+@@ -8,6 +8,7 @@ export class HtmlPartialElement extends HTMLElement {
+   }
+ 
+   private abortController: AbortController | null = null;
++  private loadQueued = false;
+   private resolveLoaded!: () => void;
+   private rejectLoaded!: (err: unknown) => void;
+ 
+@@ -20,10 +21,12 @@ export class HtmlPartialElement extends HTMLElement {
+       this.resolveLoaded = resolve;
+       this.rejectLoaded = reject;
+     });
++    // Failures are also reported by partial:error, so nobody has to await this
++    this.loaded.catch(() => {});
+   }
+ 
+   connectedCallback(): void {
+-    void this.load();
++    this.queueLoad();
+   }
+ 
+   disconnectedCallback(): void {
+@@ -32,10 +35,20 @@ export class HtmlPartialElement extends HTMLElement {
+ 
+   attributeChangedCallback(name: string, oldVal: string | null, newVal: string | null): void {
+     if (name === 'src' && oldVal !== newVal && this.isConnected) {
+-      void this.load();
++      this.queueLoad();
+     }
+   }
+ 
++  /** An upgrade fires both callbacks above; load only once */
++  private queueLoad(): void {
++    if (this.loadQueued) return;
++    this.loadQueued = true;
++    queueMicrotask(() => {
++      this.loadQueued = false;
++      if (this.isConnected) void this.load();
++    });
++  }
++
+   async load(): Promise<void> {
+     const rawSrc = this.getAttribute('src');
+     if (!rawSrc) return;
+@@ -55,6 +68,9 @@ export class HtmlPartialElement extends HTMLElement {
+       tpl.innerHTML = html;
+       const fragment = tpl.content.cloneNode(true) as DocumentFragment;
+ 
++      // Unwrapping detaches this element, so the event must start from the parent
++      let eventTarget: Node = this;
++
+       if (this.hasAttribute('shadow')) {
+         const shadow = this.shadowRoot ?? this.attachShadow({ mode: 'open' });
+         shadow.replaceChildren(fragment);
+@@ -62,10 +78,11 @@ export class HtmlPartialElement extends HTMLElement {
+         this.replaceChildren(fragment);
+       } else {
+         // Default: unwrap and replace <html-partial> directly with its contents
++        eventTarget = this.parentNode ?? this;
+         this.replaceWith(...fragment.childNodes);
+       }
+ 
+-      this.dispatchEvent(new CustomEvent('partial:load', { bubbles: true, detail: { url: resolvedUrl } }));
++      eventTarget.dispatchEvent(new CustomEvent('partial:load', { bubbles: true, detail: { url: resolvedUrl } }));
+       this.resolveLoaded();
+     } catch (error) {
+       if (error instanceof DOMException && error.name === 'AbortError') return;
+@@ -96,7 +113,8 @@ async function fetchAndRebase(url: string, useCache: boolean, signal: AbortSigna
+ 
+     if (useCache) {
+       inflight.set(url, pending);
+-      void pending.finally(() => inflight.delete(url));
++      const cleanup = () => inflight.delete(url);
++      void pending.then(cleanup, cleanup);
+     }
+   }
+ 
+diff --git a/src/programs/html-partial-scene.ts b/src/programs/html-partial-scene.ts
+index 94cdc55..7f2c644 100644
+--- a/src/programs/html-partial-scene.ts
++++ b/src/programs/html-partial-scene.ts
+@@ -22,6 +22,10 @@ export async function loadPartialHtml(
+   url: string,
+   options: HtmlPartialOptions & { signal?: AbortSignal } = {}
+ ): Promise<string> {
++  // Production builds (--embed) ship partials as <template id="partial:./path">
++  const embedded = document.getElementById(`partial:./${url.replace(/^\.?\//, '')}`);
++  if (embedded instanceof HTMLTemplateElement) return embedded.innerHTML;
++
+   const resolvedUrl = new URL(url, window.location.href).toString();
+   const useCache = options.cache ?? true;
+ 
+diff --git a/test/partials.test.mjs b/test/partials.test.mjs
+new file mode 100644
+index 0000000..d80c2c4
+--- /dev/null
++++ b/test/partials.test.mjs
+@@ -0,0 +1,52 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { JSDOM } from 'jsdom';
++
++const { window } = new JSDOM(
++  '<body><template id="partial:./scenes/a.html"><p>embedded</p></template></body>',
++  { url: 'http://localhost/' }
++);
++for (const key of ['window', 'document', 'HTMLElement', 'HTMLTemplateElement', 'CustomEvent', 'customElements', 'DOMException']) {
++  globalThis[key] = key === 'window' ? window : window[key];
++}
++let requests = 0;
++globalThis.fetch = async (url) => {
++  requests += 1;
++  return url.endsWith('missing.html')
++    ? { ok: false, status: 404 }
++    : { ok: true, text: async () => '<b>hi</b>' };
++};
++
++const { loadPartialHtml } = await import('../public/dist/programs/html-partial-scene.js');
++await import('../public/dist/os/html-partial.js');
++
++const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
++const add = (src, extra = '') => {
++  const host = document.createElement('div');
++  host.innerHTML = `<html-partial src="${src}" ${extra}></html-partial>`;
++  document.body.appendChild(host);
++  return host;
++};
++
++test('an embedded template is used without a request', async () => {
++  assert.equal(await loadPartialHtml('./scenes/a.html'), '<p>embedded</p>');
++  assert.equal(requests, 0);
++});
++
++test('partial:load reaches document after unwrapping', async () => {
++  let events = 0;
++  document.addEventListener('partial:load', () => (events += 1));
++  const host = add('./b.html', 'no-cache');
++  await tick();
++  assert.equal(host.innerHTML, '<b>hi</b>');
++  assert.equal(events, 1);
++  assert.equal(requests, 1);
++});
++
++test('a failed partial leaves no unhandled rejection', async () => {
++  let errors = 0;
++  document.addEventListener('partial:error', () => (errors += 1));
++  add('./missing.html');
++  await tick();
++  assert.equal(errors, 1);
++});

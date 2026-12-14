@@ -43,7 +43,7 @@
   <script>
 (() => {
   const MAX_LINES = 10;
-  const TOGGLE_KEY = 'k'; // Press ` (backtick / ~) to toggle visibility
+  const TOGGLE_KEY = '`'; // Press ` (backtick / ~) to toggle visibility
   const lines = [];
   let visible = false;
 
@@ -71,7 +71,7 @@
 
   const log = (msg) => {
     const time = new Date().toLocaleTimeString();
-    lines.push(`${time}${msg}`);
+    lines.push(`${time}  ${msg}`);
     pre.textContent = lines.slice(-MAX_LINES).join('\n');
   };
 
@@ -87,18 +87,35 @@
     }
   });
 
-  // Automatically record start / stop / error events in the background
+  // 1. Enter
   window.addEventListener('attract:start', (e) => {
     const wl = e.detail?.wakeLockAcquired ? ' (WakeLock ON)' : '';
     log(`START  attract:start${wl}`);
   });
 
+  // 2. Exit
   window.addEventListener('attract:stop', () => {
     log('STOP   attract:stop');
   });
 
+  // 3. Stage resize while active
+  window.addEventListener('attract:resize', (e) => {
+    const w = e.detail?.width ?? '?';
+    const h = e.detail?.height ?? '?';
+    log(`RESIZE ${w}x${h}`);
+  });
+
+  // 4. Document visibility changes
+  window.addEventListener('attract:visibility', (e) => {
+    const state = e.detail?.hidden ? 'hidden' : 'visible';
+    log(`VIS    ${state}`);
+  });
+
+  // 5. Scene mount / resize / unmount errors
   window.addEventListener('attract:error', (e) => {
-    log(`ERROR  ${e.detail?.phase}: ${e.detail?.error?.message || e.detail?.error}`);
+    const phase = e.detail?.phase ?? 'unknown';
+    const err = e.detail?.error?.message || e.detail?.error;
+    log(`ERROR  ${phase}: ${err}`);
   });
 })();
 </script>

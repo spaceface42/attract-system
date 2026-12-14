@@ -102,7 +102,7 @@ function embedPartialsIntoIndex(html, rootDir) {
   if (templates.length > 0) {
     const bundle = `\n  <!-- Embedded HTML Partials -->\n  ${templates.join('\n  ')}\n`;
     html = html.includes('</body>')
-      ? html.replace('</body>', `${bundle}</body>`)
+      ? html.replace('</body>', () => `${bundle}</body>`)
       : html + bundle;
   }
 

@@ -2,7 +2,7 @@ import { bootAttractApp } from '../../os/app-kernel.js';
 import { createHtmlPartialScene } from '../../programs/html-partial-scene.js';
 import { SlidePlayerScene } from '../../programs/slide-player-scene.js';
 
-import '../../os/html-partial.js';
+import '../../programs/html-partial.js';
 
 
 const page = document.getElementById('app')!;
