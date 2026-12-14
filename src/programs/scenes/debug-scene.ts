@@ -1,4 +1,4 @@
-import type { AttractScene } from '../os/attract-mode.js';
+import type { AttractScene } from '../../os/attract-mode.js';
 
 export interface DebugSceneOptions {
   title?: string;

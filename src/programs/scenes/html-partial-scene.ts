@@ -1,6 +1,6 @@
-import type { AttractScene } from '../os/attract-mode.js';
+import type { AttractScene } from '../../os/attract-mode.js';
 
-import { loadPartialHtml } from '../lib/partial-loader.js';
+import { loadPartialHtml } from '../../os/partial-loader.js';
 
 export interface HtmlPartialOptions {
   /** Cache fetched HTML in an LRU memory cache (default: true) */

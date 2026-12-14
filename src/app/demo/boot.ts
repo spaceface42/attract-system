@@ -1,6 +1,6 @@
 import { bootAttractApp } from '../../os/app-kernel.js';
-import { createHtmlPartialScene } from '../../programs/html-partial-scene.js';
-import { SlidePlayerScene } from '../../programs/slide-player-scene.js';
+import { createHtmlPartialScene } from '../../programs/scenes/html-partial-scene.js';
+import { SlidePlayerScene } from '../../programs/scenes/slide-player-scene.js';
 
 import '../../programs/html-partial.js';
 

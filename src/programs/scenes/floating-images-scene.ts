@@ -1,7 +1,7 @@
-import type { AttractScene } from '../os/attract-mode.js';
-import { clamp, randomBetween } from '../lib/math.js';
-import { pickGaussianPosition, pickSeparatedRandomPosition } from '../lib/placement.js';
-import { globalScheduler } from '../os/scheduler.js';
+import type { AttractScene } from '../../os/attract-mode.js';
+import { clamp, randomBetween } from '../../lib/math.js';
+import { pickGaussianPosition, pickSeparatedRandomPosition } from '../../lib/placement.js';
+import { globalScheduler } from '../../os/scheduler.js';
 
 interface MotionItem {
   el: HTMLElement;

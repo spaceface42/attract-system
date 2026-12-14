@@ -1,6 +1,3 @@
-const { loadPartialHtml } = await import('../public/dist/os/partial-loader.js');
-await import('../public/dist/programs/html-partial.js');
-
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
@@ -20,8 +17,8 @@ globalThis.fetch = async (url) => {
     : { ok: true, text: async () => '<b>hi</b>' };
 };
 
-const { loadPartialHtml } = await import('../public/dist/lib/partial-loader.js');
-await import('../public/dist/os/html-partial.js');
+const { loadPartialHtml } = await import('../public/dist/os/partial-loader.js');
+await import('../public/dist/programs/html-partial.js');
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
 const add = (src, extra = '') => {

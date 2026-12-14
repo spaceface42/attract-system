@@ -1,6 +1,6 @@
-import type { AttractScene } from '../os/attract-mode.js';
-import { clamp } from '../lib/math.js';
-// import { loadImage } from '../os/assets.js';
+import type { AttractScene } from '../../os/attract-mode.js';
+import { clamp } from '../../lib/math.js';
+// import { loadImage } from '../../os/assets.js';
 
 export interface SlidePlayerSceneOptions {
   /** Base scene that renders the slide player markup into stage */

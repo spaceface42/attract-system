@@ -1,4 +1,4 @@
-import { loadImage, type AttractScene } from '../os/attract-mode.js';
+import { loadImage, type AttractScene } from '../../os/attract-mode.js';
 
 export interface SlideshowSceneOptions {
   /** Image URLs to cycle through */

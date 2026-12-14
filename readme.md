@@ -111,7 +111,7 @@ attract-system/
 ```ts
 import '../../programs/ascii-cursor.js'; // only if the page has <ascii-cursor>
 import { bootAttractApp } from '../../os/app-kernel.js';
-import { DebugScene } from '../../programs/debug-scene.js';
+import { DebugScene } from '../../programs/scenes/debug-scene.js';
 
 bootAttractApp({
   timeoutMs: 60000,
@@ -218,10 +218,10 @@ export interface AttractScene {
 
 ### Included Scene Modules & Helpers
 
-* **`DebugScene` (`src/programs/debug-scene.ts`)**: Displays live stage pixel dimensions, `devicePixelRatio`, aspect ratio, and active uptime on an optional grid background.
-* **`SlideshowScene` (`src/programs/slideshow-scene.ts`)**: GPU-composited Ken Burns photo slideshow using the Web Animations API and off-thread `loadImage()` decoding.
-* **`FloatingImagesScene` (`src/programs/floating-images-scene.ts`)**: Sub-pixel `translate3d` ambient physics scene with soft item-to-item steering repulsion over declarative HTML partials or templates.
-* **`PlaylistScene` (`src/programs/playlist-scene.ts`)**: Rotates scenes on a timer. `stepTimeoutMs` (default 5000) limits how long each later scene may take to mount.
-* **`SlidePlayerScene` (`src/programs/slide-player-scene.ts`)**: Autoplaying slides over markup from another scene.
-* **HTML Partial & Inline Template Loader (`src/programs/html-partial-scene.ts`)**: Loads external `.html` partials (`createHtmlPartialScene`) or inline `<template>` elements (`createInlineTemplateScene`) with Shadow DOM style isolation, relative URL rebasing, LRU caching, and asset preloading before fade-in.
+* **`DebugScene` (`src/programs/scenes/debug-scene.ts`)**: Displays live stage pixel dimensions, `devicePixelRatio`, aspect ratio, and active uptime on an optional grid background.
+* **`SlideshowScene` (`src/programs/scenes/slideshow-scene.ts`)**: GPU-composited Ken Burns photo slideshow using the Web Animations API and off-thread `loadImage()` decoding.
+* **`FloatingImagesScene` (`src/programs/scenes/floating-images-scene.ts`)**: Sub-pixel `translate3d` ambient physics scene with soft item-to-item steering repulsion over declarative HTML partials or templates.
+* **`PlaylistScene` (`src/programs/scenes/playlist-scene.ts`)**: Rotates scenes on a timer. `stepTimeoutMs` (default 5000) limits how long each later scene may take to mount.
+* **`SlidePlayerScene` (`src/programs/scenes/slide-player-scene.ts`)**: Autoplaying slides over markup from another scene.
+* **HTML Partial & Inline Template Loader (`src/programs/scenes/html-partial-scene.ts`)**: Loads external `.html` partials (`createHtmlPartialScene`) or inline `<template>` elements (`createInlineTemplateScene`) with Shadow DOM style isolation, relative URL rebasing, LRU caching, and asset preloading before fade-in.
 * **Async Image Helper (`loadImage(src, signal?)` in `src/os/attract-mode.ts`)**: Downloads and off-thread decodes (`img.decode()`) images while honoring `AbortSignal` cancellation.

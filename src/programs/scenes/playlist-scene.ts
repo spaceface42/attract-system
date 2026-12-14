@@ -1,5 +1,5 @@
-import { wrapIndex } from '../lib/math.js';
-import type { AttractScene } from '../os/attract-mode.js';
+import { wrapIndex } from '../../lib/math.js';
+import type { AttractScene } from '../../os/attract-mode.js';
 
 export interface PlaylistItem {
   /** Scene plugin to mount */

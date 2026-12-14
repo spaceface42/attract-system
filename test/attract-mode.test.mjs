@@ -148,7 +148,7 @@ test('the screen wake lock is opt-in', async (t) => {
 
 test('a failure on a timed playlist change closes attract mode', async (t) => {
   t.mock.method(console, 'error', () => {});
-  const { PlaylistScene } = await import('../public/dist/programs/playlist-scene.js');
+  const { PlaylistScene } = await import('../public/dist/programs/scenes/playlist-scene.js');
   const { el, events } = setup(t);
   el.setScene(new PlaylistScene({
     items: [
@@ -164,7 +164,7 @@ test('a failure on a timed playlist change closes attract mode', async (t) => {
 
 test('a partial skips broken images', async (t) => {
   t.mock.method(console, 'warn', () => {});
-  const { createInlineTemplateScene } = await import('../public/dist/programs/html-partial-scene.js');
+  const { createInlineTemplateScene } = await import('../public/dist/programs/scenes/html-partial-scene.js');
   Object.defineProperty(window.HTMLImageElement.prototype, 'complete', { get: () => true, configurable: true });
   window.HTMLImageElement.prototype.decode = function () {
     return this.src.includes('bad') ? Promise.reject(new Error('broken')) : Promise.resolve();
@@ -183,7 +183,7 @@ test('a partial skips broken images', async (t) => {
 
 test('a hung scene on a timed playlist change closes attract mode', async (t) => {
   t.mock.method(console, 'error', () => {});
-  const { PlaylistScene } = await import('../public/dist/programs/playlist-scene.js');
+  const { PlaylistScene } = await import('../public/dist/programs/scenes/playlist-scene.js');
   const { el, events } = setup(t);
   el.setScene(new PlaylistScene({
     stepTimeoutMs: 20,
@@ -200,7 +200,7 @@ test('a hung scene on a timed playlist change closes attract mode', async (t) =>
 
 test('a page slideshow pauses during standby and continues after it', async (t) => {
   const { bootAttractApp } = await import('../public/dist/os/app-kernel.js');
-  const { SlidePlayerScene } = await import('../public/dist/programs/slide-player-scene.js');
+  const { SlidePlayerScene } = await import('../public/dist/programs/scenes/slide-player-scene.js');
   const box = document.createElement('div');
   const player = new SlidePlayerScene({
     autoplayMs: 200,
