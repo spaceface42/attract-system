@@ -2,7 +2,7 @@ import { launch } from '../../os/launcher.js';
 import { createHtmlPartialScene } from '../../programs/scenes/html-partial-scene.js';
 import { SlidePlayerScene } from '../../programs/scenes/slide-player-scene.js';
 
-import { createAudioPlayer } from '../../programs/audio-player.js';
+import { createAudioPlayer } from '../../programs/audio-player/audio-player.js';
 import '../../programs/html-partial.js';
 
 
@@ -20,15 +20,19 @@ slideshow.mount(box, new AbortController().signal).catch((error: unknown) => {
 });
 
 // The audio player, also on the page. Put your MP3 files in src/app/demo/audio/
-const player = createAudioPlayer({
-  tracks: [
-    { src: './audio/track-1.mp3', title: 'Track 1' },
-    { src: './audio/track-2.mp3', title: 'Track 2' }
-  ]
-});
-player.mount(document.getElementById('player')!, new AbortController().signal)?.catch((error: unknown) => {
-  console.error('Audio player failed to start', error);
-});
+const playerHost = document.getElementById('player');
+if (playerHost) {
+  const player = createAudioPlayer({
+    skinUrl: './ui/audio-player.html',
+    tracks: [
+      { src: './audio/track-1.mp3', title: 'Track 1' },
+      { src: './audio/track-2.mp3', title: 'Track 2' }
+    ]
+  });
+  player.mount(playerHost, new AbortController().signal)?.catch((error: unknown) => {
+    console.error('Audio player failed to start', error);
+  });
+}
 
 // 2. The screensaver: a partial, shown by the kernel after 5 idle seconds
 launch({
