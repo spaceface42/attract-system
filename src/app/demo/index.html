@@ -8,15 +8,13 @@
     body { margin: 0; padding: 2rem 1rem; font-family: ui-monospace, Menlo, Consolas, monospace; background: #eef0ee; color: #161a1d; }
     main { max-width: 32rem; margin: auto; }
     #slideshow { border: 2px solid #161a1d; }
+    #player { margin-top: 1rem; }
     .sp-stage { aspect-ratio: 16 / 9; touch-action: pan-y; }
     .sp-slide { display: grid; place-content: center; height: 100%; margin: 0; font-size: 2rem; color: #fff; }
     .sp-slide[hidden] { display: none; }
     .sp-bar { display: flex; justify-content: center; gap: 0.5rem; padding: 0.5rem; }
     .sp-bar button { font: inherit; cursor: pointer; border: 1px solid #161a1d; background: none; min-width: 2.5rem; min-height: 2rem; }
     .sp-bar button.active { background: #161a1d; color: #fff; }
-    .audio-player { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1rem; padding: 0.5rem; border: 2px solid #161a1d; }
-    .audio-player-title { width: 100%; margin: 0; text-align: center; }
-    .audio-player button { font: inherit; cursor: pointer; border: 1px solid #161a1d; background: none; min-height: 2rem; }
   </style>
 </head>
 <body>

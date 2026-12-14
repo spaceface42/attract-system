@@ -14,8 +14,8 @@ export interface AudioTrack {
 
 export interface AudioPlayerOptions {
   tracks: AudioTrack[];
-  /** URL of the HTML skin fragment to load (default: './skin.html') */
-  skinUrl?: string;
+  /** URL of the HTML skin fragment, relative to the page */
+  skinUrl: string;
   /** Cache fetched skin HTML (default: true) */
   cacheSkin?: boolean;
   /** Start volume from 0 to 1 (default: 0.8) */
@@ -45,14 +45,17 @@ export function createAudioPlayer(options: AudioPlayerOptions): AttractScene {
   }
 
   const tracks = [...options.tracks];
-  const skinUrl = options.skinUrl ?? './skin.html';
+  const skinUrl = options.skinUrl;
   const cacheSkin = options.cacheSkin ?? true;
   let volume = clamp(options.volume ?? 0.8, 0, 1);
   let index = 0;
   let controller: AbortController | null = null;
   let audio: HTMLAudioElement | null = null;
+  // Changes on every mount and unmount, so a slow skin load knows it is outdated
+  let generation = 0;
 
   function release(): void {
+    generation += 1;
     controller?.abort();
     controller = null;
     if (!audio) return;
@@ -66,12 +69,10 @@ export function createAudioPlayer(options: AudioPlayerOptions): AttractScene {
     async mount(stage, signal) {
       release();
       if (signal.aborted) return;
-      if (tracks.length === 0) {
-        throw new Error('Audio player needs at least one track');
-      }
+      const mine = generation;
 
       const skinHtml = await loadPartialHtml(skinUrl, { cache: cacheSkin, signal });
-      if (signal.aborted) return;
+      if (signal.aborted || mine !== generation) return;
 
       const tpl = document.createElement('template');
       tpl.innerHTML = skinHtml;

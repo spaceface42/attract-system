@@ -8,5 +8,4 @@ dist/
 
 public/
 *.patch
-
-src/app/demo/audio/track-1.mp3
+src/app/demo/audio/
