@@ -34,9 +34,10 @@ if (playerHost) {
   });
 }
 
-// 2. The screensaver: a partial, shown by the kernel after 5 idle seconds
+// 2. The screensaver: starts even while audio plays, pauses only slideshow
 launch({
   timeoutMs: 5000,
+  ignoreMedia: true,
   scenes: { standby: createHtmlPartialScene('./scenes/standby.html') },
   initialScene: 'standby',
   pauseInStandby: [slideshow], // anything with pause() and resume()
