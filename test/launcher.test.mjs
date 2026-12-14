@@ -61,7 +61,7 @@ window.matchMedia = () => ({
   }
 });
 
-const { bootAttractApp } = await import('../public/dist/os/app-kernel.js');
+const { launch } = await import('../public/dist/os/launcher.js');
 
 function resetDom(html = '') {
   document.body.innerHTML = `
@@ -84,7 +84,7 @@ test('auto-creates <attract-mode> with #attract id and applies attributes', () =
   resetDom();
 
   const mainScene = createScene('main');
-  const { attract, cursor, setSceneByKey } = bootAttractApp({
+  const { attract, cursor, setSceneByKey } = launch({
     timeoutMs: 4500,
     fadeMs: 300,
     mountTimeoutMs: 2500,
@@ -113,7 +113,7 @@ test('throws when <attract-mode> is missing and autoCreateAttract is false', () 
 
   assert.throws(
     () =>
-      bootAttractApp({
+      launch({
         autoCreateAttract: false,
         scenes: { main: createScene() },
         initialScene: 'main'
@@ -127,7 +127,7 @@ test('throws on unknown initialScene and ignores inherited Object.prototype keys
 
   assert.throws(
     () =>
-      bootAttractApp({
+      launch({
         scenes: { main: createScene() },
         initialScene: 'nonexistent'
       }),
@@ -136,7 +136,7 @@ test('throws on unknown initialScene and ignores inherited Object.prototype keys
 
   assert.throws(
     () =>
-      bootAttractApp({
+      launch({
         scenes: { main: createScene() },
         initialScene: 'toString'
       }),
@@ -158,7 +158,7 @@ test('configures <ascii-cursor> and disables it automatically while attract mode
     configuredWith = opts;
   };
 
-  const { attract, cursor } = bootAttractApp({
+  const { attract, cursor } = launch({
     cursor: { glyphColor: '#0284c7', radius: 42 },
     scenes: { main: createScene() },
     initialScene: 'main'
@@ -189,7 +189,7 @@ test('keeps <ascii-cursor> disabled when cursor: false is passed', async () => {
     configured = true;
   };
 
-  const { attract } = bootAttractApp({
+  const { attract } = launch({
     cursor: false,
     scenes: { main: createScene() },
     initialScene: 'main'
@@ -233,7 +233,7 @@ test('pauses/resumes pauseInStandby items with error isolation and invokes onAtt
   };
 
   try {
-    const { attract } = bootAttractApp({
+    const { attract } = launch({
       scenes: { main: createScene() },
       initialScene: 'main',
       pauseInStandby: [faultyItem, healthyItem],

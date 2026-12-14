@@ -23,7 +23,7 @@ The plan for what comes next is in [`roadmap.md`](roadmap.md).
 | `scene-host.ts` | Mounting, mount timeout, resize and scene errors |
 | `idle.ts` | Idle timer, pointer movement, blocking rules |
 | `display.ts` | Shadow DOM, fade and focus |
-| `app-kernel.ts` | `bootAttractApp()`: starts an app from one configuration |
+| `launcher.ts` | `launch()`: starts an app from one configuration |
 | `types.ts`, `scheduler.ts`, `assets.ts` | Shared contracts, the animation loop, image loading |
 
 ---
@@ -110,10 +110,10 @@ attract-system/
 
 ```ts
 import '../../programs/ascii-cursor.js'; // only if the page has <ascii-cursor>
-import { bootAttractApp } from '../../os/app-kernel.js';
+import { launch } from '../../os/launcher.js';
 import { DebugScene } from '../../programs/scenes/debug-scene.js';
 
-bootAttractApp({
+launch({
   timeoutMs: 60000,
   scenes: { standby: new DebugScene({ title: 'STANDBY' }) },
   initialScene: 'standby',
@@ -123,7 +123,7 @@ bootAttractApp({
 });
 ```
 
-`bootAttractApp` uses the `<attract-mode>` element in the page, or creates one. It configures an existing `<ascii-cursor>` and hides it during standby, but does not create or import it. Anything listed in `pauseInStandby` (with `pause()` and `resume()`, such as a `SlidePlayerScene` used on the page) stands still during standby. Other options: `fadeMs`, `mountTimeoutMs`, `wakeLock`, `ignoreMedia`, `cursor`.
+`launch` uses the `<attract-mode>` element in the page, or creates one. It configures an existing `<ascii-cursor>` and hides it during standby, but does not create or import it. Anything listed in `pauseInStandby` (with `pause()` and `resume()`, such as a `SlidePlayerScene` used on the page) stands still during standby. Other options: `fadeMs`, `mountTimeoutMs`, `wakeLock`, `ignoreMedia`, `cursor`.
 
 ### Custom Stage Styling
 

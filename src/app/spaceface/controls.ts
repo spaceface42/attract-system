@@ -1,5 +1,5 @@
 /** Telemetry badges and the test buttons */
-import type { BootedApp } from '../../os/app-kernel.js';
+import type { BootedApp } from '../../os/launcher.js';
 import { element, setIdleStatus, setStatus } from './page.js';
 
 export function bindControls({ attract, setSceneByKey }: BootedApp): void {

@@ -199,7 +199,7 @@ test('a hung scene on a timed playlist change closes attract mode', async (t) =>
 });
 
 test('a page slideshow pauses during standby and continues after it', async (t) => {
-  const { bootAttractApp } = await import('../public/dist/os/app-kernel.js');
+  const { launch } = await import('../public/dist/os/launcher.js');
   const { SlidePlayerScene } = await import('../public/dist/programs/scenes/slide-player-scene.js');
   const box = document.createElement('div');
   const player = new SlidePlayerScene({
@@ -214,7 +214,7 @@ test('a page slideshow pauses during standby and continues after it', async (t) 
   await player.mount(box, new AbortController().signal);
   const shown = () => box.querySelector('p:not([hidden])').textContent;
 
-  const { attract } = bootAttractApp({
+  const { attract } = launch({
     timeoutMs: 100000,
     fadeMs: 1,
     attractSelector: '#pausing',

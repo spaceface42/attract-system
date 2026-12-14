@@ -1,10 +1,10 @@
-import { bootAttractApp } from '../../os/app-kernel.js';
+import { launch } from '../../os/launcher.js';
 import { FloatingImagesScene } from '../../programs/scenes/floating-images-scene.js';
 import { createHtmlPartialScene } from '../../programs/scenes/html-partial-scene.js';
 
 const appRoot = document.getElementById('app');
 
-const { attract } = bootAttractApp({
+const { attract } = launch({
   timeoutMs: 5000,
   scenes: {
     floatingImages: new FloatingImagesScene({

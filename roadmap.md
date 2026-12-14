@@ -80,7 +80,7 @@ blank screen.
 
 ## Step 5: display and config
 - Separate the custom element (shadow DOM, fade, focus) from the kernel.
-- Boot every app from one configuration through app-kernel.ts.
+- Boot every app from one configuration through launcher.ts.
 - Fix or remove the project-starter app, which has no module script.
 Done when: each app needs only a short boot.ts.
 

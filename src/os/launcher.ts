@@ -44,7 +44,7 @@ export interface BootedApp {
   setSceneByKey: (key: string) => boolean;
 }
 
-export function bootAttractApp(config: AttractAppConfig): BootedApp {
+export function launch(config: AttractAppConfig): BootedApp {
   const selector = config.attractSelector ?? '#attract';
   let attract = document.querySelector<AttractModeElement>(selector);
 
@@ -111,7 +111,7 @@ export function bootAttractApp(config: AttractAppConfig): BootedApp {
         if (isActive) item.pause();
         else item.resume();
       } catch (error) {
-        console.error('bootAttractApp: pause/resume failed', error);
+        console.error('launch: pause/resume failed', error);
       }
     }
     config.onAttractStateChange?.(isActive, attract);

@@ -1,4 +1,4 @@
-import { bootAttractApp } from '../../os/app-kernel.js';
+import { launch } from '../../os/launcher.js';
 import { createHtmlPartialScene } from '../../programs/scenes/html-partial-scene.js';
 import { SlidePlayerScene } from '../../programs/scenes/slide-player-scene.js';
 
@@ -31,7 +31,7 @@ player.mount(document.getElementById('player')!, new AbortController().signal)?.
 });
 
 // 2. The screensaver: a partial, shown by the kernel after 5 idle seconds
-bootAttractApp({
+launch({
   timeoutMs: 5000,
   scenes: { standby: createHtmlPartialScene('./scenes/standby.html') },
   initialScene: 'standby',
