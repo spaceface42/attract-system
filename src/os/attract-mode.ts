@@ -341,11 +341,11 @@ export class AttractModeElement extends HTMLElement {
     this.display.rememberFocus();
 
     const settled = new Promise<void>((resolve) => this.enterWaiters.push(resolve));
+    this.send({ type: 'enter' });
     // Opt-in: a website should normally let the visitor's screen sleep
     this.wakeRequest = this.hasAttribute('wake-lock')
       ? this.wakeLock.request(() => this.isActive)
       : null;
-    this.send({ type: 'enter' });
     return settled;
   }
 
