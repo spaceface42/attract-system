@@ -1,123 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Demo</title>
-  <style>
-    body { margin: 0; padding: 2rem 1rem; font-family: ui-monospace, Menlo, Consolas, monospace; background: #eef0ee; color: #161a1d; }
-    main { max-width: 32rem; margin: auto; }
-    #slideshow { border: 2px solid #161a1d; }
-    #player { margin-top: 1rem; }
-    .sp-stage { aspect-ratio: 16 / 9; touch-action: pan-y; }
-    .sp-slide { display: grid; place-content: center; height: 100%; margin: 0; font-size: 2rem; color: #fff; }
-    .sp-slide[hidden] { display: none; }
-    .sp-bar { display: flex; justify-content: center; gap: 0.5rem; padding: 0.5rem; }
-    .sp-bar button { font: inherit; cursor: pointer; border: 1px solid #161a1d; background: none; min-width: 2.5rem; min-height: 2rem; }
-    .sp-bar button.active { background: #161a1d; color: #fff; }
-  </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slideshow, Audio Player & Floating Screensaver</title>
 </head>
 <body>
   <main id="app">
-    <h1>Demo</h1>
-    <p>Use the slideshow, or do nothing for 5 seconds.</p>
-    <div id="slideshow"></div>
-    <div id="player"></div>
+    <section id="slideshow"></section>
+    <button id="enter-btn" type="button">Start Screensaver</button>
   </main>
 
+  <!-- Kept outside #app so page.inert doesn't lock audio controls during standby -->
+  <aside id="player"></aside>
 
-
-  <!-- Unwraps into Light DOM (inherits page CSS) -->
-<html-partial src="./partials/header.html"></html-partial>
-
-<!-- Encapsulated in Shadow DOM (partial's <style> won't leak out) -->
-<html-partial src="./partials/main.html" shadow></html-partial>
-
-<!-- Keeps the <html-partial> wrapper node in the DOM -->
-<html-partial src="./partials/sidebar.html" keep-host></html-partial>
-
-  <attract-mode id="attract"></attract-mode>
-
-  <script type="module" src="./dist/app/demo/boot.js"></script>
-
-  <script>
-(() => {
-  const MAX_LINES = 10;
-  const TOGGLE_KEY = '`'; // Press ` (backtick / ~) to toggle visibility
-  const lines = [];
-  let visible = false;
-
-  const pre = document.createElement('pre');
-  pre.id = 'attract-term-log';
-  Object.assign(pre.style, {
-    display: 'none', // Hidden by default until shortcut is pressed
-    position: 'fixed',
-    left: '16px',
-    right: '16px',
-    bottom: '16px',
-    maxWidth: '560px',
-    margin: '0 auto',
-    padding: '12px',
-    border: '1px solid #30363a',
-    background: 'rgba(17, 20, 22, 0.92)',
-    color: '#e4e7e4',
-    font: '13px/1.45 ui-monospace, Menlo, Consolas, monospace',
-    whiteSpace: 'pre-wrap',
-    minHeight: '8em',
-    zIndex: '99999',
-    pointerEvents: 'none'
-  });
-  document.body.appendChild(pre);
-
-  const log = (msg) => {
-    const time = new Date().toLocaleTimeString();
-    lines.push(`${time}  ${msg}`);
-    pre.textContent = lines.slice(-MAX_LINES).join('\n');
-  };
-
-  // Toggle visibility on shortcut (ignored while typing in inputs/textareas)
-  window.addEventListener('keydown', (e) => {
-    const tag = e.target?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
-
-    if (e.key === TOGGLE_KEY && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      e.preventDefault();
-      visible = !visible;
-      pre.style.display = visible ? 'block' : 'none';
-    }
-  });
-
-  // 1. Enter
-  window.addEventListener('attract:start', (e) => {
-    const wl = e.detail?.wakeLockAcquired ? ' (WakeLock ON)' : '';
-    log(`START  attract:start${wl}`);
-  });
-
-  // 2. Exit
-  window.addEventListener('attract:stop', () => {
-    log('STOP   attract:stop');
-  });
-
-  // 3. Stage resize while active
-  window.addEventListener('attract:resize', (e) => {
-    const w = e.detail?.width ?? '?';
-    const h = e.detail?.height ?? '?';
-    log(`RESIZE ${w}x${h}`);
-  });
-
-  // 4. Document visibility changes
-  window.addEventListener('attract:visibility', (e) => {
-    const state = e.detail?.hidden ? 'hidden' : 'visible';
-    log(`VIS    ${state}`);
-  });
-
-  // 5. Scene mount / resize / unmount errors
-  window.addEventListener('attract:error', (e) => {
-    const phase = e.detail?.phase ?? 'unknown';
-    const err = e.detail?.error?.message || e.detail?.error;
-    log(`ERROR  ${phase}: ${err}`);
-  });
-})();
-</script>
+<script type="module" src="./dist/app/demo/boot.js"></script>
 </body>
 </html>

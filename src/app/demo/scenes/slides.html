@@ -1,14 +1,102 @@
-<div class="sp-stage" data-slideplayer-stage>
-  <figure class="sp-slide" data-slideplayer-slide style="background:#c2410c" aria-hidden="false">Design</figure>
-  <figure class="sp-slide" data-slideplayer-slide style="background:#1d4ed8" aria-hidden="true" hidden>Code</figure>
-  <figure class="sp-slide" data-slideplayer-slide style="background:#15803d" aria-hidden="true" hidden>Standby</figure>
-</div>
-<div class="sp-bar">
-  <button type="button" data-slideplayer-prev aria-label="Previous slide">‹</button>
-  <span data-slideplayer-bullets>
-    <button type="button" data-slideplayer-bullet class="active" aria-label="Slide 1">1</button>
-    <button type="button" data-slideplayer-bullet aria-label="Slide 2">2</button>
-    <button type="button" data-slideplayer-bullet aria-label="Slide 3">3</button>
-  </span>
-  <button type="button" data-slideplayer-next aria-label="Next slide">›</button>
+<style>
+  .page-ss {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 360px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #c8c9c9;
+    color: #f5f7fa;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+
+  .page-ss-track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    touch-action: pan-y;
+  }
+
+  .page-ss-slide {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    transition: opacity 700ms ease;
+  }
+
+  .page-ss-slide.is-active {
+    opacity: 1;
+  }
+
+  .page-ss-slide img {
+    width: 900px;
+    height: auto;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+
+  .page-ss-caption {
+    position: absolute;
+    left: 20px;
+    bottom: 20px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: rgba(6, 10, 16, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 0.9rem;
+  }
+
+  .page-ss-bar {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .page-ss-bar button {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(6, 10, 16, 0.7);
+    color: #f5f7fa;
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+
+  .page-ss-bar [data-slideplayer-bullet].active {
+    background: #0284c7;
+    border-color: #7dd3fc;
+  }
+</style>
+
+<div class="page-ss" data-slideplayer-root>
+  <div class="page-ss-track" data-slideplayer-stage>
+    <figure class="page-ss-slide is-active" data-slideplayer-slide aria-hidden="false">
+      <img src="./svgs/bird.svg" alt="Slide 1" />
+      <figcaption class="page-ss-caption">Slide 01</figcaption>
+    </figure>
+    <figure class="page-ss-slide" data-slideplayer-slide aria-hidden="true" hidden>
+      <img src="./svgs/impossible.svg" alt="Slide 2" />
+      <figcaption class="page-ss-caption">Slide 02</figcaption>
+    </figure>
+    <figure class="page-ss-slide" data-slideplayer-slide aria-hidden="true" hidden>
+      <img src="./svgs/bullshit.svg" alt="Slide 3" />
+      <figcaption class="page-ss-caption">Slide 03</figcaption>
+    </figure>
+  </div>
+
+  <div class="page-ss-bar">
+    <button type="button" data-slideplayer-prev aria-label="Previous slide">‹</button>
+    <span data-slideplayer-bullets>
+      <button type="button" data-slideplayer-bullet class="active" aria-label="Slide 1">1</button>
+      <button type="button" data-slideplayer-bullet aria-label="Slide 2">2</button>
+      <button type="button" data-slideplayer-bullet aria-label="Slide 3">3</button>
+    </span>
+    <button type="button" data-slideplayer-next aria-label="Next slide">›</button>
+  </div>
 </div>

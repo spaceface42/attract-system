@@ -1,47 +1,65 @@
 import { launch } from '../../os/launcher.js';
 import { createHtmlPartialScene } from '../../programs/scenes/html-partial-scene.js';
 import { SlidePlayerScene } from '../../programs/scenes/slide-player-scene.js';
-
+import { FloatingImagesScene } from '../../programs/scenes/floating-images-scene.js';
 import { createAudioPlayer } from '../../programs/audio-player/audio-player.js';
 import '../../programs/html-partial.js';
 
+const appPage = document.getElementById('app') as HTMLElement | null;
+const slideshowHost = document.getElementById('slideshow') as HTMLElement | null;
+const playerHost = document.getElementById('player') as HTMLElement | null;
 
-const page = document.getElementById('app')!;
-const box = document.getElementById('slideshow')!;
+const lifecycle = new AbortController();
+window.addEventListener('pagehide', () => lifecycle.abort(), { once: true });
 
-// 1. The slideshow on the page: mounted by us, not by <attract-mode>
-const slideshow = new SlidePlayerScene({
-  innerScene: createHtmlPartialScene('./scenes/slides.html'),
-  autoplayMs: 4000
-});
-slideshow.mount(box, new AbortController().signal).catch((error: unknown) => {
-  console.error('Slideshow failed to load', error);
-  box.textContent = 'The slideshow could not be loaded.';
-});
 
-// The audio player, also on the page. Put your MP3 files in src/app/demo/audio/
-const playerHost = document.getElementById('player');
+
+let slideshow: SlidePlayerScene | null = null;
+if (slideshowHost) {
+  slideshow = new SlidePlayerScene({
+    innerScene: createHtmlPartialScene('./scenes/slides.html'),
+    autoplayMs: 4000,
+  });
+
+  slideshow.mount(slideshowHost, lifecycle.signal).catch((error: unknown) => {
+    if (error instanceof DOMException && error.name === 'AbortError') return;
+    console.error('Slideshow failed to load', error);
+    slideshowHost.textContent = 'The slideshow could not be loaded.';
+  });
+}
+
+
+
 if (playerHost) {
-  const player = createAudioPlayer({
+  const audioPlayer = createAudioPlayer({
     skinUrl: './ui/audio-player.html',
     tracks: [
       { src: './audio/track-1.mp3', title: 'Track 1' },
-      { src: './audio/track-2.mp3', title: 'Track 2' }
-    ]
+      { src: './audio/track-2.mp3', title: 'Track 2' },
+    ],
   });
-  player.mount(playerHost, new AbortController().signal)?.catch((error: unknown) => {
+
+  audioPlayer.mount(playerHost, lifecycle.signal)?.catch((error: unknown) => {
+    if (error instanceof DOMException && error.name === 'AbortError') return;
     console.error('Audio player failed to start', error);
   });
 }
 
-// 2. The screensaver: starts even while audio plays, pauses only slideshow
+const floatingImagesScene = new FloatingImagesScene({
+  innerScene: createHtmlPartialScene('./scenes/floating-images.html'),
+  baseSpeed: 46,
+  initialDistribution: 'gaussian',
+});
+
 launch({
   timeoutMs: 5000,
   ignoreMedia: true,
-  scenes: { standby: createHtmlPartialScene('./scenes/standby.html') },
-  initialScene: 'standby',
-  pauseInStandby: [slideshow], // anything with pause() and resume()
-  onAttractStateChange: (isActive) => {
-    page.inert = isActive;
-  }
+  scenes: {
+    floatingImages: floatingImagesScene,
+  },
+  initialScene: 'floatingImages',
+  pauseInStandby: slideshow ? [slideshow] : [],
+  onAttractStateChange: (isActive: boolean) => {
+    if (appPage) appPage.inert = isActive;
+  },
 });
