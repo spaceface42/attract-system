@@ -16,7 +16,20 @@ export interface AudioPlayerOptions {
   volume?: number;
 }
 
+function getTrackTitle(track: AudioTrack): string {
+  const explicitTitle = track.title?.trim();
+  if (explicitTitle) return explicitTitle;
+
+  const cleanPath = track.src.split(/[?#]/, 1)[0].replace(/\/+$/, '');
+  const filename = cleanPath.split('/').pop()?.trim();
+  return filename || 'Untitled track';
+}
+
 export function createAudioPlayer(options: AudioPlayerOptions): AttractScene {
+  if (!Array.isArray(options.tracks) || options.tracks.length === 0) {
+    throw new Error('Audio player needs at least one track');
+  }
+
   const tracks = [...options.tracks];
   let volume = clamp(options.volume ?? 0.8, 0, 1);
   let index = 0;
@@ -37,7 +50,9 @@ export function createAudioPlayer(options: AudioPlayerOptions): AttractScene {
     async mount(stage, signal) {
       release();
       if (signal.aborted) return;
-      if (tracks.length === 0) throw new Error('Audio player needs at least one track');
+      if (tracks.length === 0) {
+        throw new Error('Audio player needs at least one track');
+      }
 
       controller = new AbortController();
       const listen = { signal: controller.signal };
@@ -63,10 +78,10 @@ export function createAudioPlayer(options: AudioPlayerOptions): AttractScene {
         return el;
       };
 
-      const name = (): string => tracks[index].title ?? tracks[index].src.split('/').pop()!;
+      const name = (): string => getTrackTitle(tracks[index]);
 
       const load = (next: number): void => {
-        index = (next + tracks.length) % tracks.length;
+        index = ((next % tracks.length) + tracks.length) % tracks.length;
         player.src = tracks[index].src;
         title.textContent = name();
       };
@@ -74,7 +89,9 @@ export function createAudioPlayer(options: AudioPlayerOptions): AttractScene {
       const play = (): void => {
         player.play().catch((error: unknown) => {
           // AbortError only means another track or a pause came first
-          if ((error as Error).name !== 'AbortError') title.textContent = `Cannot play: ${name()}`;
+          if (error instanceof Error && error.name === 'AbortError') return;
+          if (error instanceof DOMException && error.name === 'AbortError') return;
+          title.textContent = `Cannot play: ${name()}`;
         });
       };
 
