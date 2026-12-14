@@ -1,6 +1,6 @@
-# Attract Mode System (`<attract-mode>` + `<ascii-cursor>`)
+# Pulsar (`<attract-mode>` + `<ascii-cursor>`)
 
-A website screensaver built like a tiny operating system, in strict TypeScript with no runtime dependencies. After a period of inactivity a fullscreen scene fades in; any input closes it.
+Pulsar is a website screensaver built like a tiny operating system, in strict TypeScript with no runtime dependencies. After a period of inactivity a fullscreen scene fades in; any input closes it.
 
 The plan for what comes next is in [`roadmap.md`](roadmap.md).
 
@@ -33,7 +33,7 @@ The plan for what comes next is in [`roadmap.md`](roadmap.md).
 `public/` is a 100% disposable build output directory (gitignored and wiped on every build). All source code, scenes, and per-app HTML entries live under `src/`:
 
 ```text
-attract-system/
+pulsar/
 ├── .gitignore                        # Ignores node_modules/, public/, *.tsbuildinfo, .DS_Store
 ├── package.json                      # Per-app build & serve scripts
 ├── tsconfig.json                     # Strict ES2022 compiler config (src/ -> public/dist/)
@@ -53,7 +53,10 @@ attract-system/
         │   ├── index.html
         │   ├── scenes/               # Spaceface HTML partials (welcome.html, slideshow.html, etc.)
         │   └── boot.ts
-        ├── starter/                  # Barebones template for cloning new apps
+        ├── barebone/                 # Smallest possible app: one standby scene
+        ├── demo/                     # Slideshow, audio player and floating images
+        ├── demo-o/                   # Earlier demo (no build script in package.json)
+        ├── starter/                  # Template for cloning new apps
         │   ├── index.html
         │   └── boot.ts
         └── cursor/                   # Standalone <ascii-cursor> playground app
@@ -75,8 +78,14 @@ attract-system/
    # Full light-theme demo & scene harness
    npm run start:spaceface
 
-   # Barebones starter template
+   # Starter template (also deployed to GitHub Pages)
    npm run start:starter
+
+   # Smallest possible app
+   npm run start:barebone
+
+   # Slideshow, audio player and floating images
+   npm run start:demo
 
    # Standalone ASCII cursor playground
    npm run start:cursor
@@ -92,6 +101,9 @@ attract-system/
    npm run build:spaceface
    npm run build:starter
    npm run build:cursor
+   npm run build:barebone
+   npm run build:demo
+   npm run build:demo:prod   # embeds the HTML partials into index.html
    ```
 
 5. **Serve an already-built `public/` directory:**
@@ -224,4 +236,4 @@ export interface AttractScene {
 * **`PlaylistScene` (`src/programs/scenes/playlist-scene.ts`)**: Rotates scenes on a timer. `stepTimeoutMs` (default 5000) limits how long each later scene may take to mount.
 * **`SlidePlayerScene` (`src/programs/scenes/slide-player-scene.ts`)**: Autoplaying slides over markup from another scene.
 * **HTML Partial & Inline Template Loader (`src/programs/scenes/html-partial-scene.ts`)**: Loads external `.html` partials (`createHtmlPartialScene`) or inline `<template>` elements (`createInlineTemplateScene`) with Shadow DOM style isolation, relative URL rebasing, LRU caching, and asset preloading before fade-in.
-* **Async Image Helper (`loadImage(src, signal?)` in `src/os/attract-mode.ts`)**: Downloads and off-thread decodes (`img.decode()`) images while honoring `AbortSignal` cancellation.
+* **Async Image Helper (`loadImage(src, signal?)` in `src/os/assets.ts`, re-exported by `attract-mode.ts`)**: Downloads and off-thread decodes (`img.decode()`) images while honoring `AbortSignal` cancellation.

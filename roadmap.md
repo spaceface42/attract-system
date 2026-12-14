@@ -49,9 +49,9 @@ When #stage becomes visible (opacity: 1; visibility: visible), background <butto
 
 //////////
 
-# attract-system: continue from step 4
+# pulsar: continue from step 4
 
-Repo: https://github.com/spaceface42/attract-system
+Repo: https://github.com/spaceface42/pulsar
 A TypeScript website with a screensaver-like feature, built like a tiny
 operating system. Professional code, not bloated, not too simple, fun to build.
 No framework.
