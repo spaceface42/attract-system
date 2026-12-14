@@ -226,6 +226,7 @@ export class AttractModeElement extends HTMLElement {
   private afterLeave(): void {
     this.idle.markActivity();
     this.wakeLock.release();
+    this.wakeRequest = null;
     this.resetIdleTimer();
 
     const restoreFocus = this.display.takeFocus();
@@ -341,11 +342,13 @@ export class AttractModeElement extends HTMLElement {
     this.display.rememberFocus();
 
     const settled = new Promise<void>((resolve) => this.enterWaiters.push(resolve));
-    this.send({ type: 'enter' });
+    let entering = true;
     // Opt-in: a website should normally let the visitor's screen sleep
     this.wakeRequest = this.hasAttribute('wake-lock')
-      ? this.wakeLock.request(() => this.isActive)
+      ? this.wakeLock.request(() => entering || this.isActive)
       : null;
+    this.send({ type: 'enter' });
+    entering = false;
     return settled;
   }
 

@@ -217,6 +217,49 @@ test('the screen wake lock is opt-in', async (t) => {
   assert.equal(requests, 1);
 });
 
+test('attract:start waits for a pending wake lock so wakeLockAcquired is accurate', async (t) => {
+  let released = 0;
+  Object.defineProperty(navigator, 'wakeLock', {
+    value: {
+      request: async () => {
+        await wait(20);
+        return {
+          release: async () => {
+            released += 1;
+          },
+        };
+      },
+    },
+    configurable: true,
+  });
+  t.after(() => {
+    delete navigator.wakeLock;
+  });
+
+  const { el } = setup(t);
+  el.setAttribute('wake-lock', '');
+  el.setScene({ mount() {}, unmount() {} }); // instant scene
+
+  const results = [];
+  el.addEventListener('attract:start', (e) => {
+    results.push(e.detail.wakeLockAcquired);
+  });
+
+  // First entry
+  await el.enter();
+  assert.deepEqual(results, [true]);
+  await el.exit();
+  await wait(120);
+  assert.equal(released, 1);
+
+  // Second entry
+  await el.enter();
+  assert.deepEqual(results, [true, true]);
+  await el.exit();
+  await wait(120);
+  assert.equal(released, 2);
+});
+
 test('a failure on a timed playlist change closes attract mode', async (t) => {
   t.mock.method(console, 'error', () => {});
   const { PlaylistScene } = await import('../public/dist/programs/scenes/playlist-scene.js');
