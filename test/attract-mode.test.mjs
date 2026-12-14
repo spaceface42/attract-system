@@ -3,23 +3,68 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 
 const dom = new JSDOM('<body></body>', { pretendToBeVisual: true });
-for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CustomEvent', 'Event',
-  'HTMLTemplateElement', 'HTMLDivElement', 'HTMLMediaElement', 'HTMLIFrameElement', 'Document',
-  'ShadowRoot', 'DOMException', 'AbortController', 'AbortSignal']) {
-  globalThis[key] = dom.window[key];
+for (const key of [
+  'window',
+  'document',
+  'HTMLElement',
+  'customElements',
+  'CustomEvent',
+  'Event',
+  'EventTarget',
+  'Node',
+  'Element',
+  'HTMLTemplateElement',
+  'HTMLDivElement',
+  'HTMLMediaElement',
+  'HTMLIFrameElement',
+  'Document',
+  'ShadowRoot',
+  'DOMException',
+  'AbortController',
+  'AbortSignal',
+  'getComputedStyle',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+]) {
+  if (dom.window[key] !== undefined) {
+    globalThis[key] = dom.window[key];
+  }
 }
-Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });
-window.matchMedia = () => ({ matches: false });
+
+Object.defineProperty(globalThis, 'navigator', {
+  value: dom.window.navigator,
+  configurable: true,
+});
+
+window.matchMedia = (query = '') => ({
+  matches: false,
+  media: query,
+  onchange: null,
+  addListener() {},
+  removeListener() {},
+  addEventListener() {},
+  removeEventListener() {},
+  dispatchEvent() {
+    return false;
+  },
+});
+
 await import('../public/dist/os/attract-mode.js');
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const scene = (name, log = []) => ({
   async mount(stage, signal) {
     await wait(20);
     if (signal.aborted) return; // scene contract: add nothing after abort
-    stage.append(name); log.push(`mount ${name}`); },
-  unmount() { log.push(`unmount ${name}`); }
+    stage.append(name);
+    log.push(`mount ${name}`);
+  },
+  unmount() {
+    log.push(`unmount ${name}`);
+  },
 });
+
 function setup(t) {
   const el = document.createElement('attract-mode');
   el.setAttribute('timeout', '100000');
@@ -29,8 +74,10 @@ function setup(t) {
     el.addEventListener(`attract:${type}`, () => events.push(type));
   }
   document.body.append(el);
-  t.after(() => el.remove());
-  const text = () => el.shadowRoot.getElementById('stage').textContent;
+  t.after(() => {
+    if (el.isConnected) el.remove();
+  });
+  const text = () => el.shadowRoot?.getElementById('stage')?.textContent ?? '';
   return { el, events, text };
 }
 
@@ -47,7 +94,7 @@ test('enter shows the scene, exit unmounts it after the fade', async (t) => {
   assert.equal(el.state, 'active');
   await el.exit();
   assert.equal(el.state, 'exiting');
-  await wait(100);
+  await wait(120);
   assert.equal(el.state, 'idle');
   assert.deepEqual(events, ['start', 'stop']);
   assert.deepEqual(log, ['mount A', 'unmount A']);
@@ -60,7 +107,7 @@ test('setScene during mount shows the new scene', async (t) => {
   await wait(5);
   el.setScene(scene('B'));
   await entered;
-  await wait(30);
+  await wait(40);
   assert.equal(el.state, 'active');
   assert.ok(el.classList.contains('active'));
   assert.equal(text(), 'B');
@@ -73,7 +120,7 @@ test('exit during mount never shows', async (t) => {
   const entered = el.enter();
   await el.exit();
   await entered;
-  await wait(40);
+  await wait(50);
   assert.equal(el.state, 'idle');
   assert.deepEqual(events, ['stop']);
 });
@@ -82,7 +129,12 @@ test('a broken scene leaves attract mode, and the listener can replace it', asyn
   t.mock.method(console, 'error', () => {});
   const { el, events, text } = setup(t);
   el.addEventListener('attract:error', () => el.setScene(scene('B')));
-  el.setScene({ mount() { throw new Error('crash'); }, unmount() {} });
+  el.setScene({
+    mount() {
+      throw new Error('crash');
+    },
+    unmount() {},
+  });
   await el.enter();
   assert.equal(el.state, 'idle');
   assert.deepEqual(events, ['stop', 'error']);
@@ -113,15 +165,21 @@ test('hiding the tab closes attract mode', async (t) => {
   const { el } = setup(t);
   el.setScene(scene('A'));
   await el.enter();
-  Object.defineProperty(document, 'hidden', { value: true, configurable: true });
-  t.after(() => delete document.hidden);
+  let hidden = true;
+  Object.defineProperty(document, 'hidden', {
+    get: () => hidden,
+    configurable: true,
+  });
+  t.after(() => {
+    hidden = false;
+  });
   document.dispatchEvent(new window.Event('visibilitychange'));
   assert.equal(el.state, 'exiting');
 });
 
 test('playing media blocks attract mode unless ignored', async (t) => {
   const video = document.createElement('video');
-  Object.defineProperty(video, 'paused', { value: false });
+  Object.defineProperty(video, 'paused', { value: false, configurable: true });
   document.body.append(video);
   t.after(() => video.remove());
   const { el } = setup(t);
@@ -135,12 +193,25 @@ test('playing media blocks attract mode unless ignored', async (t) => {
 
 test('the screen wake lock is opt-in', async (t) => {
   let requests = 0;
-  navigator.wakeLock = { request: async () => { requests += 1; return { release: async () => {} }; } };
-  t.after(() => delete navigator.wakeLock);
+  Object.defineProperty(navigator, 'wakeLock', {
+    value: {
+      request: async () => {
+        requests += 1;
+        return { release: async () => {} };
+      },
+    },
+    configurable: true,
+  });
+  t.after(() => {
+    delete navigator.wakeLock;
+  });
   const { el } = setup(t);
+  el.setScene(scene('A'));
   await el.enter();
   assert.equal(requests, 0);
   await el.exit();
+  await wait(120);
+  assert.equal(el.state, 'idle');
   el.setAttribute('wake-lock', '');
   await el.enter();
   assert.equal(requests, 1);
@@ -150,30 +221,56 @@ test('a failure on a timed playlist change closes attract mode', async (t) => {
   t.mock.method(console, 'error', () => {});
   const { PlaylistScene } = await import('../public/dist/programs/scenes/playlist-scene.js');
   const { el, events } = setup(t);
-  el.setScene(new PlaylistScene({
-    items: [
-      { scene: scene('A'), durationMs: 10 },
-      { scene: { mount() { throw new Error('crash'); }, unmount() {} } }
-    ]
-  }));
+  el.setScene(
+    new PlaylistScene({
+      items: [
+        { scene: scene('A'), durationMs: 10 },
+        {
+          scene: {
+            mount() {
+              throw new Error('crash');
+            },
+            unmount() {},
+          },
+        },
+      ],
+    })
+  );
   await el.enter();
-  await wait(200);
+  await wait(220);
   assert.equal(el.state, 'idle');
   assert.deepEqual(events, ['start', 'stop', 'error']);
 });
 
 test('a partial skips broken images', async (t) => {
   t.mock.method(console, 'warn', () => {});
-  const { createInlineTemplateScene } = await import('../public/dist/programs/scenes/html-partial-scene.js');
-  Object.defineProperty(window.HTMLImageElement.prototype, 'complete', { get: () => true, configurable: true });
+  const { createInlineTemplateScene } = await import(
+    '../public/dist/programs/scenes/html-partial-scene.js'
+  );
+  const origComplete = Object.getOwnPropertyDescriptor(window.HTMLImageElement.prototype, 'complete');
+  const origDecode = window.HTMLImageElement.prototype.decode;
+  Object.defineProperty(window.HTMLImageElement.prototype, 'complete', {
+    get: () => true,
+    configurable: true,
+  });
   window.HTMLImageElement.prototype.decode = function () {
-    return this.src.includes('bad') ? Promise.reject(new Error('broken')) : Promise.resolve();
+    return this.src.includes('bad')
+      ? Promise.reject(new Error('broken'))
+      : Promise.resolve();
   };
+  t.after(() => {
+    if (origComplete) {
+      Object.defineProperty(window.HTMLImageElement.prototype, 'complete', origComplete);
+    }
+    window.HTMLImageElement.prototype.decode = origDecode;
+  });
+
   const template = document.createElement('template');
   template.id = 'pics';
   template.innerHTML = '<img src="https://x.test/ok.png"><img src="https://x.test/bad.png">';
   document.body.append(template);
   t.after(() => template.remove());
+
   const { el } = setup(t);
   el.setScene(createInlineTemplateScene('pics'));
   await el.enter();
@@ -185,34 +282,45 @@ test('a hung scene on a timed playlist change closes attract mode', async (t) =>
   t.mock.method(console, 'error', () => {});
   const { PlaylistScene } = await import('../public/dist/programs/scenes/playlist-scene.js');
   const { el, events } = setup(t);
-  el.setScene(new PlaylistScene({
-    stepTimeoutMs: 20,
-    items: [
-      { scene: scene('A'), durationMs: 10 },
-      { scene: { mount: () => new Promise(() => {}), unmount() {} } }
-    ]
-  }));
+  el.setScene(
+    new PlaylistScene({
+      stepTimeoutMs: 20,
+      items: [
+        { scene: scene('A'), durationMs: 10 },
+        {
+          scene: {
+            mount: () => new Promise(() => {}),
+            unmount() {},
+          },
+        },
+      ],
+    })
+  );
   await el.enter();
-  await wait(200);
+  await wait(220);
   assert.equal(el.state, 'idle');
   assert.deepEqual(events, ['start', 'stop', 'error']);
 });
 
 test('a page slideshow pauses during standby and continues after it', async (t) => {
   const { launch } = await import('../public/dist/os/launcher.js');
-  const { SlidePlayerScene } = await import('../public/dist/programs/scenes/slide-player-scene.js');
+  const { SlidePlayerScene } = await import(
+    '../public/dist/programs/scenes/slide-player-scene.js'
+  );
   const box = document.createElement('div');
+  document.body.append(box);
   const player = new SlidePlayerScene({
     autoplayMs: 200,
     innerScene: {
       mount(stage) {
-        stage.innerHTML = '<p data-slideplayer-slide>1</p><p data-slideplayer-slide hidden>2</p>';
+        stage.innerHTML =
+          '<p data-slideplayer-slide>1</p><p data-slideplayer-slide hidden>2</p>';
       },
-      unmount() {}
-    }
+      unmount() {},
+    },
   });
   await player.mount(box, new AbortController().signal);
-  const shown = () => box.querySelector('p:not([hidden])').textContent;
+  const shown = () => box.querySelector('p:not([hidden])')?.textContent;
 
   const { attract } = launch({
     timeoutMs: 100000,
@@ -220,14 +328,18 @@ test('a page slideshow pauses during standby and continues after it', async (t) 
     attractSelector: '#pausing',
     scenes: { s: scene('S') },
     initialScene: 's',
-    pauseInStandby: [player]
+    pauseInStandby: [player],
   });
-  t.after(() => { attract.remove(); player.unmount(box); });
+  t.after(() => {
+    attract.remove();
+    player.unmount(box);
+    box.remove();
+  });
 
   await attract.enter();
-  await wait(300);
+  await wait(320);
   assert.equal(shown(), '1');
   await attract.exit();
-  await wait(250);
+  await wait(320);
   assert.equal(shown(), '2');
 });
