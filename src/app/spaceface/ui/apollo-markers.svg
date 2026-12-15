@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="620" viewBox="0 0 620 620">
+  <defs>
+    <style>
+      .cross-stroke {
+        fill: none;
+        stroke: #000;
+        stroke-width: 0.5;
+        stroke-linecap: square;
+      }
+      .tick-minor {
+        fill: none;
+        stroke: #999;
+        stroke-width: 0.5;
+      }
+      .tick-major {
+        fill: none;
+        stroke: #444;
+        stroke-width: 0.75;
+      }
+      .coord-label {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 9px;
+        fill: #666;
+      }
+    </style>
+
+    
+    <pattern id="cross-grid" x="22.5" y="22.5" width="115" height="115" patternUnits="userSpaceOnUse">
+      <path class="cross-stroke" d="M48.5 57.5 H66.5 M57.5 48.5 V66.5" />
+    </pattern>
+
+    
+    <pattern id="ruler-x" x="80" y="0" width="23" height="6" patternUnits="userSpaceOnUse">
+      <path class="tick-minor" d="M0 0 V4" />
+    </pattern>
+
+    
+    <pattern id="ruler-y" x="0" y="80" width="6" height="23" patternUnits="userSpaceOnUse">
+      <path class="tick-minor" d="M0 0 H4" />
+    </pattern>
+  </defs>
+
+  
+  <rect x="0.25" y="0.25" width="619.5" height="619.5" fill="none" stroke="#ccc" stroke-width="0.5" />
+
+  
+  <rect x="11" y="0" width="598" height="6" fill="url(#ruler-x)" />
+  <rect x="0" y="11" width="6" height="598" fill="url(#ruler-y)" />
+
+  
+  <g>
+    
+    <path class="tick-major" d="M80 0 V8 M195 0 V8 M310 0 V8 M425 0 V8 M540 0 V8" />
+    <text class="coord-label" x="80" y="17" text-anchor="middle">80</text>
+    <text class="coord-label" x="195" y="17" text-anchor="middle">195</text>
+    <text class="coord-label" x="310" y="17" text-anchor="middle">310</text>
+    <text class="coord-label" x="425" y="17" text-anchor="middle">425</text>
+    <text class="coord-label" x="540" y="17" text-anchor="middle">540</text>
+
+    
+    <path class="tick-major" d="M0 80 H8 M0 195 H8 M0 310 H8 M0 425 H8 M0 540 H8" />
+    <text class="coord-label" x="11" y="83" text-anchor="start">80</text>
+    <text class="coord-label" x="11" y="198" text-anchor="start">195</text>
+    <text class="coord-label" x="11" y="313" text-anchor="start">310</text>
+    <text class="coord-label" x="11" y="428" text-anchor="start">425</text>
+    <text class="coord-label" x="11" y="543" text-anchor="start">540</text>
+  </g>
+
+  
+  <rect x="22.5" y="22.5" width="575" height="575" fill="url(#cross-grid)" />
+
+  
+  <g transform="translate(310, 310)">
+    <rect x="-12" y="-12" width="24" height="24" fill="#fff" />
+    <path class="cross-stroke" d="M-18 0 H18 M0 -18 V18" />
+  </g>
+</svg>

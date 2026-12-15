@@ -1,0 +1,63 @@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="620"
+     height="620"
+     viewBox="0 0 620 620">
+
+  <defs>
+    <style>
+      .cross {
+        fill: none;
+        stroke: #00000042;
+        stroke-width: 0.5;
+        stroke-linecap: square;
+      }
+    </style>
+
+    <!-- Standard cross: 20 × 20 px -->
+    <g id="cross" class="cross">
+      <path d="M-10 0 H10 M0 -10 V10"/>
+    </g>
+
+    <!-- Centre cross: 40 × 40 px -->
+    <g id="center-cross" class="cross">
+      <path d="M-20 0 H20 M0 -20 V20"/>
+    </g>
+  </defs>
+
+  <!-- Row 1 -->
+  <use href="#cross" x="80" y="80"/>
+  <use href="#cross" x="195" y="80"/>
+  <use href="#cross" x="310" y="80"/>
+  <use href="#cross" x="425" y="80"/>
+  <use href="#cross" x="540" y="80"/>
+
+  <!-- Row 2 -->
+  <use href="#cross" x="80" y="195"/>
+  <use href="#cross" x="195" y="195"/>
+  <use href="#cross" x="310" y="195"/>
+  <use href="#cross" x="425" y="195"/>
+  <use href="#cross" x="540" y="195"/>
+
+  <!-- Row 3 -->
+  <use href="#cross" x="80" y="310"/>
+  <use href="#cross" x="195" y="310"/>
+  <use href="#center-cross" x="310" y="310"/>
+  <use href="#cross" x="425" y="310"/>
+  <use href="#cross" x="540" y="310"/>
+
+  <!-- Row 4 -->
+  <use href="#cross" x="80" y="425"/>
+  <use href="#cross" x="195" y="425"/>
+  <use href="#cross" x="310" y="425"/>
+  <use href="#cross" x="425" y="425"/>
+  <use href="#cross" x="540" y="425"/>
+
+  <!-- Row 5 -->
+  <use href="#cross" x="80" y="540"/>
+  <use href="#cross" x="195" y="540"/>
+  <use href="#cross" x="310" y="540"/>
+  <use href="#cross" x="425" y="540"/>
+  <use href="#cross" x="540" y="540"/>
+
+</svg>
