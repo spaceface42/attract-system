@@ -1,3 +1,5 @@
+// boot demo
+// 
 import { launch } from '../../os/launcher.js';
 import { createHtmlPartialScene } from '../../programs/scenes/html-partial-scene.js';
 import { SlidePlayerScene } from '../../programs/scenes/slide-player-scene.js';

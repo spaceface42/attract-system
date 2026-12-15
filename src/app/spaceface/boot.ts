@@ -1,21 +1,29 @@
-import '../../programs/ascii-cursor.js';
+// boot demo
+// 
 import { launch } from '../../os/launcher.js';
-import { bindControls } from './controls.js';
-import { element, showStandby } from './page.js';
-import { scenes } from './programs.js';
+import { createHtmlPartialScene } from '../../programs/scenes/html-partial-scene.js';
+import { FloatingImagesScene } from '../../programs/scenes/floating-images-scene.js';
+import '../../programs/html-partial.js';
 
-// launch configures an existing cursor, so make sure there is one
-if (!document.querySelector('ascii-cursor')) {
-  document.body.appendChild(document.createElement('ascii-cursor'));
-}
+const appPage = document.getElementById('app') as HTMLElement | null;
 
-const selected = element<HTMLSelectElement>('scene-select').value;
+const lifecycle = new AbortController();
+window.addEventListener('pagehide', () => lifecycle.abort(), { once: true });
 
-const app = launch({
-  scenes,
-  initialScene: Object.hasOwn(scenes, selected) ? selected : 'placeholder',
-  cursor: { glyphColor: '#0284c7', blendMode: 'multiply', radius: 38, maxOpacity: 0.85 },
-  onAttractStateChange: (isActive, attract) => showStandby(isActive, attract.disabled)
+const floatingImagesScene = new FloatingImagesScene({
+  innerScene: createHtmlPartialScene('./scenes/screensaver/floating-images.html'),
+  baseSpeed: 46,
+  initialDistribution: 'gaussian',
 });
 
-bindControls(app);
+launch({
+  timeoutMs: 5000,
+  ignoreMedia: true,
+  scenes: {
+    floatingImages: floatingImagesScene,
+  },
+  initialScene: 'floatingImages',
+  onAttractStateChange: (isActive: boolean) => {
+    if (appPage) appPage.inert = isActive;
+  },
+});

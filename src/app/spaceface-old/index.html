@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attract Mode — Core Base</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f7fa;
+      color: #1a202c;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    attract-mode:not(.active) {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      max-width: 520px;
+      width: 100%;
+    }
+    h2 {
+      margin: 0 0 8px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    #status {
+      margin: 0 0 4px;
+      color: #475569;
+      font-size: 14px;
+    }
+    #main-stage {
+      width: 320px;
+      height: 120px;
+      border: 1px solid #cbd5e1;
+      position: relative;
+      margin: 16px 0;
+      background: #ffffff;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    #bouncing-box {
+      width: 32px;
+      height: 32px;
+      background: #0284c7;
+      position: absolute;
+      top: 44px;
+      left: 0;
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    select, button, label {
+      font-size: 14px;
+      color: #1e293b;
+    }
+    select, button {
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    select:hover, button:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+    .telemetry {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-size: 12px;
+      color: #475569;
+      margin-bottom: 16px;
+    }
+    .badge {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      padding: 4px 10px;
+      border-radius: 99px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    video {
+      width: 100%;
+      max-width: 320px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #e2e8f0;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+  </style>
+</head>
+<body>
+
+  <main id="app">
+    <h2>Attract Mode Core Base</h2>
+    <p id="status">Status: Active (Idle timeout: 5 seconds)</p>
+
+    <div id="main-stage">
+      <div id="bouncing-box"></div>
+    </div>
+
+    <div class="controls">
+      <select id="scene-select" aria-label="Select Test Scene">
+        <option value="floating">Floating Images (HTML Partial + Physics)</option>
+        <option value="placeholder">Debug Stage Dimensions</option>
+        <option value="slideshow">Slideshow Scene (WAAPI + loadImage)</option>
+        <option value="slideshowPartial">Slideshow Partial (scenes/slideshow.html)</option>
+        <option value="asyncImage">Async Image (loadImage + decode)</option>
+        <option value="inlineTemplate">Inline &lt;template&gt; Scene</option>
+        <option value="externalPartial">External Partial (scenes/welcome.html)</option>
+      </select>
+      <button id="enter-btn">Enter Attract Mode</button>
+      <button id="abort-test-btn">Test Abort Mid-Load</button>
+      <button id="error-test-btn">Test Broken Scene</button>
+      <label>
+        <input type="checkbox" id="disable-toggle" /> Disable
+      </label>
+    </div>
+
+    <div class="telemetry">
+      <span class="badge" id="signal-badge">Signal: false</span>
+      <span class="badge" id="wakelock-badge">WakeLock: Released</span>
+      <span class="badge" id="tab-badge">Tab: Visible</span>
+    </div>
+
+    <video controls muted loop playsinline>
+      <source src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" type="video/mp4" />
+    </video>
+  </main>
+
+  <template id="attract-mode-template">
+    <style>
+      :host {
+        --fade-duration: 600ms;
+        position: fixed;
+        inset: 0;
+        background: var(--attract-background, rgba(248, 250, 252, 0.96));
+        z-index: 9999;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity var(--fade-duration) ease, visibility 0s linear var(--fade-duration);
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      :host(.active) {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        cursor: none;
+        transition: opacity var(--fade-duration) ease, visibility 0s linear 0s;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host, :host(.active) {
+          transition: none;
+        }
+      }
+      #stage {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        outline: none;
+      }
+    </style>
+    <div id="stage" part="stage" tabindex="-1" role="region" aria-label="Ambient Attract Screen"></div>
+  </template>
+
+  <!-- Declarative inline template (assets do not load until cloned on mount) -->
+  <template id="welcome-template">
+    <style>
+      .tpl-wrap {
+        text-align: center;
+        color: #1e293b;
+        font-family: system-ui, -apple-system, sans-serif;
+        padding: 24px;
+      }
+      .tpl-wrap img {
+        width: 320px;
+        height: 200px;
+        object-fit: cover;
+        border-radius: 12px;
+        margin-bottom: 16px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+      }
+      .tpl-wrap h1 {
+        margin: 0 0 8px;
+        font-size: 1.75rem;
+        color: #0284c7;
+      }
+      .tpl-wrap p {
+        margin: 0;
+        color: #64748b;
+      }
+    </style>
+    <div class="tpl-wrap">
+      <img src="https://picsum.photos/id/1025/640/400" alt="Sample attract visual" />
+      <h1>Touch Anywhere to Begin</h1>
+      <p>Rendered from an inline &lt;template&gt; inside index.html</p>
+    </div>
+  </template>
+
+  <!-- Core Web Component -->
+  <attract-mode id="attract" timeout="5000" fade-ms="600" mount-timeout="5000"></attract-mode>
+
+  <!-- Compiled TypeScript Entrypoint -->
+  <script type="module" src="./dist/app/spaceface/boot.js"></script>
+</body>
+</html>

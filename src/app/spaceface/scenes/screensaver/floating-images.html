@@ -1,0 +1,53 @@
+<style>
+  .floating-stage {
+    position: fixed;
+    inset: 100px; /* top: 100px; right: 100px; bottom: 100px; left: 100px; */
+    border-radius: 16px;
+    background: #f4f6f8;
+    padding: 24px;
+    overflow: hidden;
+    background: rgba(226, 7, 164, 0.852);
+  }
+  .floating-stagex {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.5);
+  }
+  .floating-card {
+    width: clamp(140px, 18vw, 240px);
+    aspect-ratio: 1;
+    margin: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    user-select: none;
+    contain: layout style paint;
+  }
+  .floating-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+</style>
+<section class="floating-stage">
+  <figure class="floating-card" data-floating-item>
+    <img src="./svgs/alter.svg" alt="Floating image 1" />
+  </figure>
+  <figure class="floating-card" data-floating-item>
+    <img src="./svgs/bird.svg" alt="Floating image 2" />
+  </figure>
+  <figure class="floating-card" data-floating-item>
+    <img src="./svgs/bullshit.svg" alt="Floating image 3" />
+  </figure>
+  <figure class="floating-card" data-floating-item>
+    <img src="./svgs/impossible.svg" alt="Floating image 4" />
+  </figure>
+  <figure class="floating-card" data-floating-item>
+    <img src="./svgs/longbunny-flipflop.svg" alt="Floating image 5" />
+  </figure>
+</section>
