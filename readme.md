@@ -1,6 +1,6 @@
-# Pulsar (`<attract-mode>` + `<ascii-cursor>`)
+# Pulsar
 
-Pulsar is a website screensaver built like a tiny operating system, in strict TypeScript with no runtime dependencies. After a period of inactivity a fullscreen scene fades in; any input closes it.
+Pulsar is a zero-dependency TypeScript ambient stage and kiosk runtime built with an OS-inspired architecture.
 
 The plan for what comes next is in [`roadmap.md`](roadmap.md).
 
