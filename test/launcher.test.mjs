@@ -61,7 +61,7 @@ window.matchMedia = () => ({
   }
 });
 
-const { launch } = await import('../public/dist/os/launcher.js');
+const { launch } = await import('../public/pulsar/os/launcher.js');
 
 function resetDom(html = '') {
   document.body.innerHTML = `

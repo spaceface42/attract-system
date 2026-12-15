@@ -23,6 +23,9 @@ import type {
 export type * from './types.js';
 export { loadImage } from './assets.js';
 
+/** After this many failures in a row the idle timer stops re-arming */
+const MAX_CONSECUTIVE_FAILURES = 3;
+
 export class AttractModeElement extends HTMLElement {
   static get observedAttributes(): string[] {
     return ['timeout', 'fade-ms', 'disabled', 'ignore-media', 'template-id'];
@@ -41,6 +44,8 @@ export class AttractModeElement extends HTMLElement {
   private processing = false;
   private enterWaiters: Array<() => void> = [];
   private wakeRequest: Promise<void> | null = null;
+  /** Scene failures since the last successful show or setScene() */
+  private failureStreak = 0;
   private readonly idle = new IdleTracker();
   private exitTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly wakeLock = new WakeLock();
@@ -150,7 +155,10 @@ export class AttractModeElement extends HTMLElement {
 
   setScene(scene: AttractScene | null): void {
     this.scene = scene;
+    const gaveUp = this.failureStreak >= MAX_CONSECUTIVE_FAILURES;
+    this.failureStreak = 0; // a new scene deserves a fresh start
     this.send({ type: 'sceneChanged' });
+    if (gaveUp) this.resetIdleTimer();
   }
 
   /* ------------------------------ Kernel --------------------------------- */
@@ -264,8 +272,20 @@ export class AttractModeElement extends HTMLElement {
 
     await this.host.mount(scene, this.display.stage, {
       timeoutMs: this.mountTimeout,
-      onReady: () => this.send({ type: 'ready', ticket }),
-      onFailed: () => this.send({ type: 'failed', ticket })
+      onReady: () => {
+        this.failureStreak = 0;
+        this.send({ type: 'ready', ticket });
+      },
+      onFailed: () => {
+        this.failureStreak += 1;
+        if (this.failureStreak === MAX_CONSECUTIVE_FAILURES) {
+          console.warn(
+            `[attract-mode] Scene failed ${MAX_CONSECUTIVE_FAILURES} times in a row; ` +
+              'idle entry is paused until setScene() or enter() succeeds.'
+          );
+        }
+        this.send({ type: 'failed', ticket });
+      }
     });
   }
 
@@ -326,7 +346,12 @@ export class AttractModeElement extends HTMLElement {
 
   resetIdleTimer(): void {
     this.idle.stop();
-    if (!document.hidden && !this._isBlocked && this.isConnected) {
+    if (
+      !document.hidden &&
+      !this._isBlocked &&
+      this.isConnected &&
+      this.failureStreak < MAX_CONSECUTIVE_FAILURES
+    ) {
       this.idle.start(this.timeout, () => void this.enter());
     }
   }

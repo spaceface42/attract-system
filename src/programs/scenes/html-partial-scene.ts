@@ -80,7 +80,9 @@ async function waitForStageAssets(stage: HTMLElement, signal: AbortSignal): Prom
 
   const imagePromises = images.map(async (img) => {
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    let loadedNow = false;
     if (!img.complete) {
+      loadedNow = true;
       await new Promise<void>((resolve, reject) => {
         const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
         signal.addEventListener('abort', onAbort, { once: true });
@@ -94,7 +96,12 @@ async function waitForStageAssets(stage: HTMLElement, signal: AbortSignal): Prom
         };
       });
     }
-    await img.decode();
+    try {
+      await img.decode();
+    } catch (error) {
+      // An image that just fired load is not broken, whatever decode() says
+      if (!loadedNow && img.naturalWidth === 0) throw error;
+    }
   });
   // A broken image is removed; the scene fails only if every image is broken
   const imagesSettled = Promise.allSettled(imagePromises).then((results) => {

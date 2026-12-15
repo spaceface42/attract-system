@@ -36,13 +36,13 @@ The plan for what comes next is in [`roadmap.md`](roadmap.md).
 pulsar/
 ├── .gitignore                        # Ignores node_modules/, public/, *.tsbuildinfo, .DS_Store
 ├── package.json                      # Per-app build & serve scripts
-├── tsconfig.json                     # Strict ES2022 compiler config (src/ -> public/dist/)
+├── tsconfig.json                     # Strict ES2022 compiler config (src/ -> public/pulsar/)
 ├── readme.md                         # This file
 ├── test/                             # Node tests (jsdom)
 ├── public/                           # Generated build output (wiped & rebuilt per app)
 │   ├── index.html                    # Copied from the active src/app/<name>/index.html
 │   ├── scenes/                       # Copied app partials (when used by the active app)
-│   └── dist/                         # Compiled native ES modules (.js, .d.ts, .js.map)
+│   └── pulsar/                         # Compiled native ES modules (.js, .d.ts, .js.map)
 └── src/
     ├── lib/                          # Pure shared math & placement helpers
     ├── os/                           # Kernel: lifecycle, attract-mode element, scheduler, assets
@@ -73,7 +73,7 @@ pulsar/
    npm install
    ```
 
-2. **Build and serve a specific app** (wipes `public/`, compiles `src/` → `public/dist/`, copies that app's `index.html`, and launches `npx serve public`):
+2. **Build and serve a specific app** (wipes `public/`, compiles `src/` → `public/pulsar/`, copies that app's `index.html`, and launches `npx serve public`):
    ```bash
    # Full light-theme demo & scene harness
    npm run start:spaceface
@@ -113,7 +113,7 @@ pulsar/
 
 ### Adding a New App
 1. Copy `src/app/starter/` to `src/app/<your-app>/`.
-2. Update the module script path in `src/app/<your-app>/index.html` to `./dist/app/<your-app>/boot.js`.
+2. Update the module script path in `src/app/<your-app>/index.html` to `./pulsar/app/<your-app>/boot.js`.
 3. Add `"build:<your-app>"` and `"start:<your-app>"` scripts to `package.json`.
 
 ---
@@ -203,7 +203,7 @@ A self-contained, Shadow DOM `<canvas>` pointer trail component (`src/programs/a
 * **Race Protection**: Each mount carries a ticket in the state machine; results from a replaced scene are ignored, and its `AbortSignal` is aborted.
 * **Throttled Presence Detection**: While awake on the main page, `pointermove` resets are throttled to once every `250ms`. While in attract mode, pointer movement wakes immediately once distance exceeds `10px` (ignoring optical sensor jitter).
 * **Startup & Live Media / `<iframe>` Awareness**: Scans already-playing `<video>` and `<audio>` elements on connect and listens in capture phase for `play`/`pause`/`ended` events, pausing the idle timer during playback (unless `ignore-media` is set) or while focus is inside an `<iframe>`.
-* **Error Isolation & Guaranteed Cleanup**: Plugin exceptions and stalled mounts (`mount-timeout`) are caught, reported via `attract:error`, and isolated so the user is never trapped on a broken overlay; `stage.replaceChildren()` guarantees clean DOM teardown on unmount.
+* **Error Isolation & Guaranteed Cleanup**: Plugin exceptions and stalled mounts (`mount-timeout`) are caught, reported via `attract:error`, and isolated so the user is never trapped on a broken overlay; `stage.replaceChildren()` guarantees clean DOM teardown on unmount. After 3 failures in a row the idle timer stops re-arming, so a broken scene (for example a 404 on its partial) is not retried forever; `setScene()` or a successful `enter()` lifts the pause.
 * **Accessibility & Reduced Motion**: Saves and restores `document.activeElement` across enter/exit transitions, manages `aria` region focus on `#stage`, disables fade transitions when `prefers-reduced-motion: reduce` is enabled, and disables `<ascii-cursor>` on touch/coarse pointers or reduced-motion setups.
 
 ---

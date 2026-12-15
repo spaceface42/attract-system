@@ -163,7 +163,12 @@ export class FrameScheduler {
 
   private reportError(task: ScheduledTask, error: unknown): void {
     if (task.onError) {
-      task.onError(error);
+      try {
+        task.onError(error);
+      } catch (handlerError) {
+        // Letting this escape would end the frame loop and freeze every other task
+        console.error('FrameScheduler: onError handler threw', handlerError);
+      }
       return;
     }
     setTimeout(() => {

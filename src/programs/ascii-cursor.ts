@@ -293,7 +293,13 @@ export class AsciiCursor extends HTMLElement {
   }
 
   configure(options: Partial<AsciiCursorConfig> = {}): void {
+    const { colWidth, rowHeight, fontSize } = this.config;
     Object.assign(this.config, options);
+    // A zero or invalid cell size would make the stamping loops endless
+    const valid = (n: number): boolean => Number.isFinite(n) && n > 0;
+    if (!valid(this.config.colWidth)) this.config.colWidth = colWidth;
+    if (!valid(this.config.rowHeight)) this.config.rowHeight = rowHeight;
+    if (!valid(this.config.fontSize)) this.config.fontSize = fontSize;
     this.currentRadius = this.config.radius;
     this.targetRadius = this.config.radius;
     this.syncBounds();
@@ -327,7 +333,8 @@ export class AsciiCursor extends HTMLElement {
 
   private applySingleAttribute(name: string, val: string | null): void {
     if (val === null) return;
-    const num = Number(val);
+    // Number('') is 0, so an empty attribute must count as invalid
+    const num = val.trim() === '' ? Number.NaN : Number(val);
 
     switch (name) {
       case "color":
@@ -340,13 +347,13 @@ export class AsciiCursor extends HTMLElement {
         if (!Number.isNaN(num)) this.config.maxOpacity = num;
         break;
       case "font-size":
-        if (!Number.isNaN(num)) this.config.fontSize = num;
+        if (Number.isFinite(num) && num > 0) this.config.fontSize = num;
         break;
       case "col-width":
-        if (!Number.isNaN(num)) this.config.colWidth = num;
+        if (Number.isFinite(num) && num > 0) this.config.colWidth = num;
         break;
       case "row-height":
-        if (!Number.isNaN(num)) this.config.rowHeight = num;
+        if (Number.isFinite(num) && num > 0) this.config.rowHeight = num;
         break;
       case "radius":
         if (!Number.isNaN(num)) {

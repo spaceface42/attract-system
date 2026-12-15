@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clamp, randomBetween, wrapIndex } from '../public/dist/lib/math.js';
+import { clamp, randomBetween, wrapIndex } from '../public/pulsar/lib/math.js';
 
 test('clamp restricts values within [min, max]', () => {
   assert.equal(clamp(5, 0, 10), 5);

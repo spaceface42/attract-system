@@ -25,7 +25,9 @@ export function loadImage(src: string, signal?: AbortSignal): Promise<HTMLImageE
     img.onload = async () => {
       try {
         if (typeof img.decode === 'function') {
-          await img.decode();
+          // The image has loaded. Some browsers reject decode() for images
+          // such as SVGs without a size; that must not discard it.
+          await img.decode().catch(() => {});
         }
         if (signal?.aborted) {
           cleanup();

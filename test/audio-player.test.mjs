@@ -18,7 +18,7 @@ window.HTMLMediaElement.prototype.load = () => {};
 const skin = fs.readFileSync(new URL('../src/app/demo/ui/audio-player.html', import.meta.url), 'utf8');
 globalThis.fetch = async () => ({ ok: true, text: async () => skin });
 
-const { createAudioPlayer } = await import('../public/dist/programs/audio-player/audio-player.js');
+const { createAudioPlayer } = await import('../public/pulsar/programs/audio-player/audio-player.js');
 const stage = document.getElementById('stage');
 const shown = () =>
   [...stage.querySelectorAll('button')].filter((b) => !b.hidden).map((b) => b.textContent);

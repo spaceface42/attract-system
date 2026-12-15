@@ -38,6 +38,10 @@ export class PlaylistScene implements AttractScene {
   private currentIndex = 0;
   private lastSize: { width: number; height: number } | null = null;
   private transitioning = false;
+  /** Numbers the activation requests, so a newer request cancels older ones */
+  private requestId = 0;
+  /** Settles when the running activation has cleaned up after itself */
+  private settled: Promise<void> = Promise.resolve();
 
   constructor(options: PlaylistSceneOptions) {
     if (options.items.length === 0) {
@@ -81,6 +85,7 @@ export class PlaylistScene implements AttractScene {
   }
 
   unmount(stage: HTMLElement): void {
+    this.requestId += 1;
     this.clearTimersAndAbortStep();
 
     const current = this.mountedScene;
@@ -129,6 +134,11 @@ export class PlaylistScene implements AttractScene {
     }
   }
 
+  /**
+   * Activations run one at a time. A newer request aborts the running one and
+   * waits until it has cleaned up, so the old scene can never clear the stage
+   * after the new one has started to fill it.
+   */
   private async activateIndex(
     targetIndex: number,
     parentSignal: AbortSignal,
@@ -138,14 +148,38 @@ export class PlaylistScene implements AttractScene {
 
     this.clearTimersAndAbortStep();
     this.transitioning = true;
+    const request = ++this.requestId;
 
+    const previous = this.settled;
+    let release!: () => void;
+    this.settled = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    try {
+      await previous;
+      // Superseded or unmounted while waiting
+      if (request !== this.requestId || !this.stage || parentSignal.aborted) return;
+      await this.runActivation(this.stage, targetIndex, parentSignal, timeoutMs);
+    } finally {
+      release();
+      if (request === this.requestId) this.transitioning = false;
+    }
+  }
+
+  private async runActivation(
+    stage: HTMLElement,
+    targetIndex: number,
+    parentSignal: AbortSignal,
+    timeoutMs?: number
+  ): Promise<void> {
     const previous = this.mountedScene;
     this.mountedScene = null;
     if (previous) {
       try {
-        previous.unmount(this.stage);
+        previous.unmount(stage);
       } finally {
-        this.stage.replaceChildren();
+        stage.replaceChildren();
       }
     }
 
@@ -160,7 +194,7 @@ export class PlaylistScene implements AttractScene {
     parentSignal.addEventListener('abort', onParentAbort, { once: true });
 
     try {
-      const mounting = entry.scene.mount(this.stage, stepController.signal, this.reportError);
+      const mounting = entry.scene.mount(stage, stepController.signal, this.reportError);
       await (timeoutMs === undefined
         ? mounting
         : withTimeout(mounting, timeoutMs, stepController));
@@ -171,16 +205,16 @@ export class PlaylistScene implements AttractScene {
         this.currentIndex !== targetIndex
       ) {
         try {
-          entry.scene.unmount(this.stage);
+          entry.scene.unmount(stage);
         } finally {
-          this.stage.replaceChildren();
+          stage.replaceChildren();
         }
         return;
       }
 
       this.mountedScene = entry.scene;
 
-      const size = this.lastSize ?? this.stage.getBoundingClientRect();
+      const size = this.lastSize ?? stage.getBoundingClientRect();
       entry.scene.resize?.(size.width, size.height);
 
       const hasNext = this.loop || this.currentIndex < this.items.length - 1;
@@ -193,13 +227,10 @@ export class PlaylistScene implements AttractScene {
         }, delay);
       }
     } catch (error) {
-      this.stage.replaceChildren();
+      stage.replaceChildren();
       throw error;
     } finally {
       parentSignal.removeEventListener('abort', onParentAbort);
-      if (this.stepAbortController === stepController) {
-        this.transitioning = false;
-      }
     }
   }
 

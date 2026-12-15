@@ -42,6 +42,7 @@ export interface BootedApp {
   attract: AttractModeElement;
   cursor: CursorElement | null;
   setSceneByKey: (key: string) => boolean;
+  dispose: () => void;
 }
 
 export function launch(config: AttractAppConfig): BootedApp {
@@ -71,17 +72,15 @@ export function launch(config: AttractAppConfig): BootedApp {
     attract.toggleAttribute('ignore-media', config.ignoreMedia);
   }
 
-  const cursorEnabled = config.cursor !== false;
+  const cursorDisabled = config.cursor === false;
   const cursor = document.querySelector<CursorElement>(config.cursorSelector ?? 'ascii-cursor');
 
   if (cursor) {
-    if (!cursorEnabled) {
+    if (cursorDisabled) {
       cursor.setAttribute('disabled', '');
-    } else {
+    } else if (config.cursor) {
       cursor.removeAttribute('disabled');
-      if (config.cursor) {
-        cursor.configure(config.cursor);
-      }
+      cursor.configure(config.cursor);
     }
   }
 
@@ -97,8 +96,8 @@ export function launch(config: AttractAppConfig): BootedApp {
 
   const hideInAttract = config.hideCursorInAttract ?? true;
 
-  attract.signal.subscribe((isActive) => {
-    if (cursor && cursorEnabled && hideInAttract) {
+  const dispose = attract.signal.subscribe((isActive) => {
+    if (cursor && !cursorDisabled && hideInAttract) {
       if (isActive) {
         cursor.setAttribute('disabled', '');
       } else {
@@ -106,7 +105,6 @@ export function launch(config: AttractAppConfig): BootedApp {
       }
     }
     for (const item of config.pauseInStandby ?? []) {
-      // One failing item must not stop the others
       try {
         if (isActive) item.pause();
         else item.resume();
@@ -117,5 +115,5 @@ export function launch(config: AttractAppConfig): BootedApp {
     config.onAttractStateChange?.(isActive, attract);
   });
 
-  return { attract, cursor, setSceneByKey };
+  return { attract, cursor, setSceneByKey, dispose };
 }

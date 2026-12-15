@@ -55,10 +55,11 @@ export class HtmlPartialElement extends HTMLElement {
     this.abortController = new AbortController();
     const { signal } = this.abortController;
 
-    const resolvedUrl = new URL(rawSrc, window.location.href).toString();
+    let resolvedUrl = rawSrc;
     const useCache = !this.hasAttribute('no-cache');
 
     try {
+      resolvedUrl = new URL(rawSrc, window.location.href).toString();
       // rawSrc, not resolvedUrl: embedded templates are keyed by relative path
       const html = await loadPartialHtml(rawSrc, { cache: useCache, signal });
       if (signal.aborted) return;
@@ -91,4 +92,6 @@ export class HtmlPartialElement extends HTMLElement {
   }
 }
 
-customElements.define('html-partial', HtmlPartialElement);
+if (!customElements.get('html-partial')) {
+  customElements.define('html-partial', HtmlPartialElement);
+}

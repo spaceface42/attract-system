@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-// Adjust to '../public/dist/os/assets.js' if your assets.ts lives in src/os/
-import { loadImage, loadImages, loadJson } from '../public/dist/os/assets.js';
+// Adjust to '../public/pulsar/os/assets.js' if your assets.ts lives in src/os/
+import { loadImage, loadImages, loadJson } from '../public/pulsar/os/assets.js';
 
 function createMockImageClass({ failSrcs = new Set(), decodeError = null, asyncLoad = true } = {}) {
   return class MockImage {
@@ -169,5 +169,17 @@ test('loadJson parses JSON on HTTP 200 and throws on HTTP error status', async (
     );
   } finally {
     globalThis.fetch = OriginalFetch;
+  }
+});
+test('loadImage still resolves when decode() fails after a successful load', async () => {
+  const OriginalImage = globalThis.Image;
+  globalThis.Image = createMockImageClass({ decodeError: new Error('EncodingError') });
+
+  try {
+    const img = await loadImage('/assets/no-size.svg');
+    assert.equal(img.src, '/assets/no-size.svg');
+    assert.equal(img.decodeCalled, true);
+  } finally {
+    globalThis.Image = OriginalImage;
   }
 });

@@ -1,5 +1,8 @@
 // boot demo
 // 
+
+console.log('boot spaceface');
+
 import { launch } from '../../os/launcher.js';
 import { createHtmlPartialScene } from '../../programs/scenes/html-partial-scene.js';
 import { FloatingImagesScene } from '../../programs/scenes/floating-images-scene.js';

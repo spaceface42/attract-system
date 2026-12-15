@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { initialState, transition } from '../public/dist/os/lifecycle.js';
+import { initialState, transition } from '../public/pulsar/os/lifecycle.js';
 
 function run(...events) {
   let state = initialState;

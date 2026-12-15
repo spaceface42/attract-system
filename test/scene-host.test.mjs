@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SceneHost } from '../public/dist/os/scene-host.js';
+import { SceneHost } from '../public/pulsar/os/scene-host.js';
 
 const stage = {
   getBoundingClientRect: () => ({ width: 10, height: 10 }),

@@ -49,7 +49,7 @@ window.matchMedia = (query = '') => ({
   },
 });
 
-await import('../public/dist/os/attract-mode.js');
+await import('../public/pulsar/os/attract-mode.js');
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -262,7 +262,7 @@ test('attract:start waits for a pending wake lock so wakeLockAcquired is accurat
 
 test('a failure on a timed playlist change closes attract mode', async (t) => {
   t.mock.method(console, 'error', () => {});
-  const { PlaylistScene } = await import('../public/dist/programs/scenes/playlist-scene.js');
+  const { PlaylistScene } = await import('../public/pulsar/programs/scenes/playlist-scene.js');
   const { el, events } = setup(t);
   el.setScene(
     new PlaylistScene({
@@ -288,7 +288,7 @@ test('a failure on a timed playlist change closes attract mode', async (t) => {
 test('a partial skips broken images', async (t) => {
   t.mock.method(console, 'warn', () => {});
   const { createInlineTemplateScene } = await import(
-    '../public/dist/programs/scenes/html-partial-scene.js'
+    '../public/pulsar/programs/scenes/html-partial-scene.js'
   );
   const origComplete = Object.getOwnPropertyDescriptor(window.HTMLImageElement.prototype, 'complete');
   const origDecode = window.HTMLImageElement.prototype.decode;
@@ -323,7 +323,7 @@ test('a partial skips broken images', async (t) => {
 
 test('a hung scene on a timed playlist change closes attract mode', async (t) => {
   t.mock.method(console, 'error', () => {});
-  const { PlaylistScene } = await import('../public/dist/programs/scenes/playlist-scene.js');
+  const { PlaylistScene } = await import('../public/pulsar/programs/scenes/playlist-scene.js');
   const { el, events } = setup(t);
   el.setScene(
     new PlaylistScene({
@@ -346,9 +346,9 @@ test('a hung scene on a timed playlist change closes attract mode', async (t) =>
 });
 
 test('a page slideshow pauses during standby and continues after it', async (t) => {
-  const { launch } = await import('../public/dist/os/launcher.js');
+  const { launch } = await import('../public/pulsar/os/launcher.js');
   const { SlidePlayerScene } = await import(
-    '../public/dist/programs/scenes/slide-player-scene.js'
+    '../public/pulsar/programs/scenes/slide-player-scene.js'
   );
   const box = document.createElement('div');
   document.body.append(box);
@@ -385,4 +385,53 @@ test('a page slideshow pauses during standby and continues after it', async (t) 
   await attract.exit();
   await wait(320);
   assert.equal(shown(), '2');
+});
+test('a scene that keeps failing is not retried forever', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const warn = t.mock.method(console, 'warn', () => {});
+  const { el } = setup(t);
+  let attempts = 0;
+  el.setScene({
+    mount() {
+      attempts += 1;
+      throw new Error('404');
+    },
+    unmount() {},
+  });
+  el.setAttribute('timeout', '15');
+  await wait(400);
+  assert.equal(attempts, 3);
+  assert.equal(warn.mock.callCount(), 1);
+  assert.equal(el.state, 'idle');
+
+  // A new scene lifts the pause and the idle timer runs again
+  el.setScene(scene('B'));
+  await wait(120);
+  assert.equal(el.state, 'active');
+});
+
+test('a successful show resets the failure count', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(console, 'warn', () => {});
+  const { el } = setup(t);
+  let attempts = 0;
+  el.setScene({
+    mount() {
+      attempts += 1;
+      if (attempts % 3 !== 0) throw new Error('flaky');
+    },
+    unmount() {},
+  });
+  await el.enter();
+  await el.enter();
+  await el.enter(); // third attempt succeeds
+  assert.equal(el.state, 'active');
+  el.exit();
+  await wait(60);
+  await el.enter();
+  await el.enter();
+  assert.equal(attempts, 5); // the earlier failures no longer count
+  el.setAttribute('timeout', '15');
+  await wait(60);
+  assert.equal(el.state, 'active');
 });

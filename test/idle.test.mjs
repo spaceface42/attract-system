@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IdleTracker, isBlocked } from '../public/dist/os/idle.js';
+import { IdleTracker, isBlocked } from '../public/pulsar/os/idle.js';
 
 test('IdleTracker fires onIdle after the configured timeout and supports stop()', async () => {
   const tracker = new IdleTracker();

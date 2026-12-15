@@ -18,9 +18,12 @@ if (!fs.existsSync(appSrcDir)) {
   process.exit(1);
 }
 
-// 1. Wipe public/ and recompile TypeScript (src/ -> public/dist/)
+// 1. Wipe public/ and recompile TypeScript (src/ -> public/pulsar/)
 fs.rmSync(publicDir, { recursive: true, force: true });
 execSync('npx tsc', { stdio: 'inherit' });
+
+// Keep shared runtime modules, but expose only the selected app as app/boot.js.
+flattenCompiledApp(appName);
 
 // 2. Copy all static files & folders from src/app/<app>/ into public/, skipping .ts/.tsx
 fs.cpSync(appSrcDir, publicDir, {
@@ -35,6 +38,12 @@ if (!fs.existsSync(indexPath)) {
 }
 
 let indexHtml = fs.readFileSync(indexPath, 'utf8');
+indexHtml = indexHtml.replace(
+  /(src=["']\.\/pulsar\/app\/)(?:[^/"']+\/)?(boot\.js["'])/i,
+  '$1$2'
+);
+fs.writeFileSync(indexPath, indexHtml, 'utf8');
+
 const moduleMatch = indexHtml.match(
   /<script[^>]+type=["']module["'][^>]+src=["']([^"']+)["']/i
 );
@@ -58,6 +67,43 @@ if (shouldEmbed) {
 console.log(
   `Built ${appName}${shouldEmbed ? ' (embedded partials)' : ''}: ${path.relative(process.cwd(), indexPath)} -> ${moduleMatch[1]}`
 );
+
+function flattenCompiledApp(name) {
+  const compiledAppsDir = path.join(publicDir, 'pulsar', 'app');
+  const selectedAppDir = path.join(compiledAppsDir, name);
+
+  if (!fs.existsSync(selectedAppDir)) {
+    throw new Error(`Missing compiled app: ${selectedAppDir}`);
+  }
+
+  for (const entry of fs.readdirSync(compiledAppsDir)) {
+    if (entry !== name) fs.rmSync(path.join(compiledAppsDir, entry), { recursive: true, force: true });
+  }
+
+  for (const entry of fs.readdirSync(selectedAppDir)) {
+    const source = path.join(selectedAppDir, entry);
+    const target = path.join(compiledAppsDir, entry);
+    fs.renameSync(source, target);
+    rewriteAppImports(target);
+  }
+  fs.rmSync(selectedAppDir, { recursive: true, force: true });
+}
+
+function rewriteAppImports(filePath) {
+  if (fs.statSync(filePath).isDirectory()) {
+    for (const entry of fs.readdirSync(filePath)) {
+      rewriteAppImports(path.join(filePath, entry));
+    }
+    return;
+  }
+  if (!filePath.endsWith('.js')) return;
+  const source = fs.readFileSync(filePath, 'utf8');
+  const rewritten = source.replace(
+    /(["'])\.\.\/\.\.\/(os|programs|drivers|lib)\//g,
+    '$1../$2/'
+  );
+  if (rewritten !== source) fs.writeFileSync(filePath, rewritten, 'utf8');
+}
 
 function embedPartialsIntoIndex(html, rootDir) {
   const embeddedFiles = new Set();
@@ -114,7 +160,7 @@ function collectHtmlPartials(dir, rootDir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === 'dist') continue;
+      if (entry.name === 'pulsar' || entry.name === 'dist') continue;
       results.push(...collectHtmlPartials(full, rootDir));
     } else if (entry.isFile() && entry.name.endsWith('.html') && full !== path.join(rootDir, 'index.html')) {
       results.push(full);

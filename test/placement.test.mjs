@@ -4,7 +4,7 @@ import {
   gaussianRandom,
   pickGaussianPosition,
   pickSeparatedRandomPosition
-} from '../public/dist/lib/placement.js';
+} from '../public/pulsar/lib/placement.js';
 
 test('random floating-image placement stays inside the stage', () => {
   const boundsWidth = 800;
