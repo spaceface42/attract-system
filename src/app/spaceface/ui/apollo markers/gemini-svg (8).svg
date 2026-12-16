@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1020" preserveAspectRatio="xMidYMid meet" width="100%" height="100%" style="position:fixed;inset:0;z-index:9999;pointer-events:none;mix-blend-mode:difference;" aria-hidden="true">
+  <defs>
+    <style>
+      .reseau {
+        fill: none;
+        stroke: #ffffff;
+        stroke-width: 1px;
+        vector-effect: non-scaling-stroke;
+        shape-rendering: crispEdges;
+      }
+      .frame-stamp {
+        fill: #ffffff;
+        stroke: none;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        opacity: 0.65;
+        text-anchor: end;
+      }
+    </style>
+
+    <g id="cross-std">
+      <line x1="-10" y1="0" x2="10" y2="0" />
+      <line x1="0" y1="-10" x2="0" y2="10" />
+    </g>
+
+    <g id="cross-center">
+      <line x1="-20" y1="0" x2="20" y2="0" />
+      <line x1="0" y1="-20" x2="0" y2="20" />
+    </g>
+  </defs>
+
+  <g class="reseau">
+    
+    <use href="#cross-std" x="100" y="100" />
+    <use href="#cross-std" x="300" y="100" />
+    <use href="#cross-std" x="500" y="100" />
+    <use href="#cross-std" x="700" y="100" />
+    <use href="#cross-std" x="900" y="100" />
+
+    
+    <use href="#cross-std" x="100" y="300" />
+    <use href="#cross-std" x="300" y="300" />
+    <use href="#cross-std" x="500" y="300" />
+    <use href="#cross-std" x="700" y="300" />
+    <use href="#cross-std" x="900" y="300" />
+
+    
+    <use href="#cross-std" x="100" y="500" />
+    <use href="#cross-std" x="300" y="500" />
+    <use href="#cross-center" x="500" y="500" />
+    <use href="#cross-std" x="700" y="500" />
+    <use href="#cross-std" x="900" y="500" />
+
+    
+    <use href="#cross-std" x="100" y="700" />
+    <use href="#cross-std" x="300" y="700" />
+    <use href="#cross-std" x="500" y="700" />
+    <use href="#cross-std" x="700" y="700" />
+    <use href="#cross-std" x="900" y="700" />
+
+    
+    <use href="#cross-std" x="100" y="900" />
+    <use href="#cross-std" x="300" y="900" />
+    <use href="#cross-std" x="500" y="900" />
+    <use href="#cross-std" x="700" y="900" />
+    <use href="#cross-std" x="900" y="900" />
+
+    
+    <line x1="500" y1="20" x2="500" y2="38" />
+    <line x1="500" y1="980" x2="500" y2="962" />
+    <line x1="20" y1="500" x2="38" y2="500" />
+    <line x1="980" y1="500" x2="962" y2="500" />
+
+    
+    <polyline points="20,48 20,20 48,20" />
+    <polyline points="952,20 980,20 980,48" />
+    <polyline points="20,952 20,980 48,980" />
+    <polyline points="952,980 980,980 980,952" />
+
+    
+    <text class="frame-stamp" x="980" y="1002">AS11-40-5903</text>
+  </g>
+</svg>

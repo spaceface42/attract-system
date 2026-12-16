@@ -20,7 +20,7 @@ ul {
 }
 
 /* 2. Remove default margins / padding */
-body, header, main, footer, section p, ul, li {
+body, header, main, footer, section, h1, h2, h3, p, ul, li {
     margin: 0;
     padding: 0;
 }

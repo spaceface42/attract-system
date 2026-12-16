@@ -10,9 +10,17 @@ body {
     padding: 30px;
     font-family: "spaceface", sans-serif;
     font-size: 12px;
-    line-height: 1.4;
+    line-height: 1.5rem;
 }
 
+body, h1 {
+
+}
+
+h1 {
+    font-size: 12px;
+    font-weight: normal;
+}
 
 body {
     background: url('./diagonal.svg') fixed top left no-repeat;
