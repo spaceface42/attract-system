@@ -25,6 +25,8 @@ export { loadImage } from './assets.js';
 
 /** After this many failures in a row the idle timer stops re-arming */
 const MAX_CONSECUTIVE_FAILURES = 3;
+/** The longest mounting waits for a pending screen wake lock */
+const WAKE_LOCK_WAIT_MS = 1500;
 
 export class AttractModeElement extends HTMLElement {
   static get observedAttributes(): string[] {
@@ -43,6 +45,9 @@ export class AttractModeElement extends HTMLElement {
   private readonly eventQueue: LifecycleEvent[] = [];
   private processing = false;
   private enterWaiters: Array<() => void> = [];
+  private exitWaiters: Array<() => void> = [];
+  /** True between attract:start and attract:stop, the span subscribers are told about */
+  private started = false;
   private wakeRequest: Promise<void> | null = null;
   /** Scene failures since the last successful show or setScene() */
   private failureStreak = 0;
@@ -61,13 +66,13 @@ export class AttractModeElement extends HTMLElement {
     const element = this;
     this._signal = {
       get value(): boolean {
-        return element.isActive;
+        return element.started;
       },
       subscribe(fn: (isActive: boolean) => void): () => void {
         const controller = new AbortController();
         const { signal } = controller;
 
-        fn(element.isActive);
+        fn(element.started);
         element.addEventListener('attract:start', () => fn(true), { signal });
         element.addEventListener('attract:stop', () => fn(false), { signal });
 
@@ -183,8 +188,13 @@ export class AttractModeElement extends HTMLElement {
       this.processing = false;
     }
 
-    if (this.machine.phase !== 'mounting') {
+    const { phase } = this.machine;
+    if (phase !== 'mounting') {
       this.enterWaiters.splice(0).forEach((resolve) => resolve());
+    }
+    // Done leaving, or a new enter() overtook the fade
+    if (phase === 'idle' || phase === 'disconnected' || phase === 'mounting') {
+      this.exitWaiters.splice(0).forEach((resolve) => resolve());
     }
   }
 
@@ -223,6 +233,7 @@ export class AttractModeElement extends HTMLElement {
       );
     });
     this.display.show();
+    this.started = true;
     this.dispatchEvent(
       new CustomEvent('attract:start', {
         bubbles: true,
@@ -238,7 +249,11 @@ export class AttractModeElement extends HTMLElement {
     this.resetIdleTimer();
 
     const restoreFocus = this.display.takeFocus();
-    this.dispatchEvent(new CustomEvent('attract:stop', { bubbles: true, detail: null }));
+    // Leaving during mount never announced a start, so there is no stop either
+    if (this.started) {
+      this.started = false;
+      this.dispatchEvent(new CustomEvent('attract:stop', { bubbles: true, detail: null }));
+    }
     restoreFocus();
   }
 
@@ -260,8 +275,20 @@ export class AttractModeElement extends HTMLElement {
     }
   }
 
+  /** A wake lock request that never settles must not keep the scene from showing */
+  private async waitForWakeLock(): Promise<void> {
+    const request = this.wakeRequest;
+    if (!request) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, Math.min(this.mountTimeout, WAKE_LOCK_WAIT_MS));
+    });
+    await Promise.race([request, limit]);
+    clearTimeout(timer);
+  }
+
   private async mountScene(ticket: number): Promise<void> {
-    await this.wakeRequest;
+    await this.waitForWakeLock();
     if (ticket !== this.machine.ticket || !this.isActive) return;
 
     const scene = this.scene;
@@ -298,7 +325,7 @@ export class AttractModeElement extends HTMLElement {
     this.dispatchEvent(
       new CustomEvent('attract:error', {
         bubbles: true,
-        detail: { phase, error, scene, sceneName: scene?.constructor.name || null }
+        detail: { phase, error, scene, sceneName: scene && scene.constructor !== Object ? scene.constructor.name : null }
       })
     );
   }
@@ -377,9 +404,14 @@ export class AttractModeElement extends HTMLElement {
     return settled;
   }
 
+  /** Resolves once the stage has faded out and the scene is unmounted */
   exit(): Promise<void> {
+    const { phase } = this.machine;
+    if (phase === 'idle' || phase === 'disconnected') return Promise.resolve();
+
+    const settled = new Promise<void>((resolve) => this.exitWaiters.push(resolve));
     if (this.isActive) this.send({ type: 'exit' });
-    return Promise.resolve();
+    return settled;
   }
 
   override addEventListener<K extends keyof AttractEventMap>(

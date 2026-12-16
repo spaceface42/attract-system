@@ -82,3 +82,11 @@ test('isBlocked evaluates disabled, ignoreMedia, mediaPlaying, and iframeFocused
   assert.equal(isBlocked(false, false, { mediaPlaying: false, iframeFocused: true }), true);
   assert.equal(isBlocked(false, true, { mediaPlaying: false, iframeFocused: true }), true);
 });
+test('IdleTracker does not fire at once for a timeout beyond the timer limit', async () => {
+  const tracker = new IdleTracker();
+  let fired = 0;
+  tracker.start(3_000_000_000, () => (fired += 1));
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  tracker.stop();
+  assert.equal(fired, 0);
+});

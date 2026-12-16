@@ -242,7 +242,7 @@ export class AsciiCursor extends HTMLElement {
       signal,
       passive: true,
     });
-    window.addEventListener("pointerleave", () => this.onPointerLeave(), {
+    document.documentElement.addEventListener("pointerleave", () => this.onPointerLeave(), {
       signal,
       passive: true,
     });
@@ -406,8 +406,10 @@ export class AsciiCursor extends HTMLElement {
 
   private resize(): void {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.viewportWidth = window.innerWidth;
-    this.viewportHeight = window.innerHeight;
+    // clientWidth excludes classic scrollbars, like the fixed canvas does
+    const root = document.documentElement;
+    this.viewportWidth = root.clientWidth || window.innerWidth;
+    this.viewportHeight = root.clientHeight || window.innerHeight;
 
     const targetW = Math.round(this.viewportWidth * dpr);
     const targetH = Math.round(this.viewportHeight * dpr);

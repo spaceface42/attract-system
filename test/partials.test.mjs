@@ -58,3 +58,52 @@ test('<html-partial> uses an embedded template too', async () => {
   assert.equal(host.innerHTML, '<p>embedded</p>');
   assert.equal(requests, before);
 });
+
+async function rebased(html) {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, text: async () => html });
+  try {
+    const out = await loadPartialHtml('./scenes/deep/p.html', { cache: false });
+    const tpl = document.createElement('template');
+    tpl.innerHTML = out;
+    return tpl.content;
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+test('srcset candidates are rebased without breaking data: URIs', async () => {
+  const dataUri = 'data:image/png;base64,AAAA';
+  const content = await rebased(
+    `<img srcset="a.png 1x, ../b.png 2x,c.png, ${dataUri} 3x">`
+  );
+  assert.equal(
+    content.querySelector('img').getAttribute('srcset'),
+    `http://localhost/scenes/deep/a.png 1x, http://localhost/scenes/b.png 2x, http://localhost/scenes/deep/c.png, ${dataUri} 3x`
+  );
+});
+
+test('inline style urls and @import strings are rebased', async () => {
+  const content = await rebased(
+    `<style>@import "base.css"; .a { background: url('x.svg') }</style><div style="background:url(y.png)"></div>`
+  );
+  assert.match(content.querySelector('style').textContent, /@import "http:\/\/localhost\/scenes\/deep\/base\.css"/);
+  assert.match(content.querySelector('style').textContent, /url\('http:\/\/localhost\/scenes\/deep\/x\.svg'\)/);
+  assert.match(content.querySelector('div').getAttribute('style'), /url\(http:\/\/localhost\/scenes\/deep\/y\.png\)/);
+});
+
+test('SVG image and use references are rebased, fragment references are not', async () => {
+  const content = await rebased(
+    `<svg><image href="pic.png"/><use href="icons.svg#a"/><use href="#local"/><use xlink:href="more.svg#b"/></svg>`
+  );
+  const [image, ...uses] = [...content.querySelectorAll('image, use')];
+  assert.equal(image.getAttribute('href'), 'http://localhost/scenes/deep/pic.png');
+  assert.equal(uses[0].getAttribute('href'), 'http://localhost/scenes/deep/icons.svg#a');
+  assert.equal(uses[1].getAttribute('href'), '#local');
+  assert.equal(uses[2].getAttribute('xlink:href'), 'http://localhost/scenes/deep/more.svg#b');
+});
+
+test('links to other pages are left alone', async () => {
+  const content = await rebased('<a href="page.html">x</a>');
+  assert.equal(content.querySelector('a').getAttribute('href'), 'page.html');
+});

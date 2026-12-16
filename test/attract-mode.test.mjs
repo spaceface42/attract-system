@@ -92,9 +92,9 @@ test('enter shows the scene, exit unmounts it after the fade', async (t) => {
   el.setScene(scene('A', log));
   await el.enter();
   assert.equal(el.state, 'active');
-  await el.exit();
+  const leaving = el.exit();
   assert.equal(el.state, 'exiting');
-  await wait(120);
+  await leaving; // resolves once the fade is over
   assert.equal(el.state, 'idle');
   assert.deepEqual(events, ['start', 'stop']);
   assert.deepEqual(log, ['mount A', 'unmount A']);
@@ -122,7 +122,7 @@ test('exit during mount never shows', async (t) => {
   await entered;
   await wait(50);
   assert.equal(el.state, 'idle');
-  assert.deepEqual(events, ['stop']);
+  assert.deepEqual(events, [], 'no start was announced, so no stop either');
 });
 
 test('a broken scene leaves attract mode, and the listener can replace it', async (t) => {
@@ -137,7 +137,7 @@ test('a broken scene leaves attract mode, and the listener can replace it', asyn
   });
   await el.enter();
   assert.equal(el.state, 'idle');
-  assert.deepEqual(events, ['stop', 'error']);
+  assert.deepEqual(events, ['error'], 'the scene never started, so there is no stop');
   await el.enter();
   assert.equal(text(), 'B');
 });
@@ -434,4 +434,86 @@ test('a successful show resets the failure count', async (t) => {
   el.setAttribute('timeout', '15');
   await wait(60);
   assert.equal(el.state, 'active');
+});
+
+test('signal.value follows attract:start and attract:stop, not the mounting phase', async (t) => {
+  const { el } = setup(t);
+  el.setScene(scene('A'));
+  const seen = [];
+  const unsubscribe = el.signal.subscribe((value) => seen.push(value));
+  assert.deepEqual(seen, [false]);
+
+  const entered = el.enter();
+  assert.equal(el.state, 'mounting');
+  assert.equal(el.signal.value, false, 'still mounting: nothing was announced yet');
+  await entered;
+  assert.equal(el.signal.value, true);
+  await el.exit();
+  assert.equal(el.signal.value, false);
+  assert.deepEqual(seen, [false, true, false]);
+  unsubscribe();
+});
+
+test('exit() resolves when the fade is over, and when enter() overtakes it', async (t) => {
+  const { el } = setup(t);
+  el.setScene(scene('A'));
+  await el.enter();
+
+  const leaving = el.exit();
+  assert.equal(el.state, 'exiting');
+  const entering = el.enter(); // during the fade
+  await Promise.all([leaving, entering]);
+  assert.equal(el.state, 'active');
+
+  await el.exit();
+  assert.equal(el.state, 'idle');
+  await el.exit(); // already idle: resolves at once
+});
+
+test('a wake lock that never settles does not keep the scene from showing', async (t) => {
+  Object.defineProperty(navigator, 'wakeLock', {
+    value: { request: () => new Promise(() => {}) },
+    configurable: true,
+  });
+  t.after(() => {
+    delete navigator.wakeLock;
+  });
+
+  const { el } = setup(t);
+  el.setAttribute('wake-lock', '');
+  el.setAttribute('mount-timeout', '40'); // bounds the wait for the lock too
+  el.setScene(scene('A'));
+  const results = [];
+  el.addEventListener('attract:start', (e) => results.push(e.detail.wakeLockAcquired));
+
+  const started = performance.now();
+  await el.enter();
+  assert.equal(el.state, 'active');
+  assert.deepEqual(results, [false]);
+  assert.ok(performance.now() - started < 400);
+});
+
+test('attract:error names class scenes and leaves plain-object scenes unnamed', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(console, 'warn', () => {});
+  const { el } = setup(t);
+  const names = [];
+  el.addEventListener('attract:error', (e) => names.push(e.detail.sceneName));
+
+  class BrokenScene {
+    mount() {
+      throw new Error('x');
+    }
+    unmount() {}
+  }
+  el.setScene(new BrokenScene());
+  await el.enter();
+  el.setScene({
+    mount() {
+      throw new Error('y');
+    },
+    unmount() {},
+  });
+  await el.enter();
+  assert.deepEqual(names, ['BrokenScene', null]);
 });

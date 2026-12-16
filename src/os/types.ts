@@ -31,7 +31,10 @@ export interface AttractEventMap {
   }>;
 }
 
-/** Anything on the page that should stand still during standby */
+/**
+ * Anything on the page that should stand still during standby.
+ * Both methods can be called repeatedly or out of order, so they must be idempotent.
+ */
 export interface Pausable {
   pause(): void;
   resume(): void;

@@ -297,7 +297,7 @@ export class SlidePlayerScene implements AttractScene {
 
   private scheduleNextAutoplay(waitMs: number): void {
     this.clearAutoplay();
-    this.autoplayStartTime = Date.now();
+    this.autoplayStartTime = performance.now();
     this.autoplayRemainingMs = waitMs;
     this.startBulletProgress(waitMs);
 
@@ -323,7 +323,7 @@ export class SlidePlayerScene implements AttractScene {
 
     if (this.paused) {
       if (this.autoplayTimer !== null) {
-        const elapsed = Date.now() - this.autoplayStartTime;
+        const elapsed = performance.now() - this.autoplayStartTime;
         this.autoplayRemainingMs = Math.max(0, this.autoplayRemainingMs - elapsed);
         this.clearAutoplay();
       }

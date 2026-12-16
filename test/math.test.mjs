@@ -29,3 +29,9 @@ test('wrapIndex wraps positive and negative integers into 0..length-1', () => {
   assert.equal(wrapIndex(-5, 5), 0);
   assert.equal(wrapIndex(-6, 5), 4);
 });
+test('timerDelay keeps setTimeout delays in the range browsers accept', async () => {
+  const { timerDelay, MAX_TIMER_MS } = await import('../public/pulsar/lib/math.js');
+  assert.equal(timerDelay(-5), 0);
+  assert.equal(timerDelay(250), 250);
+  assert.equal(timerDelay(3_000_000_000), MAX_TIMER_MS);
+});

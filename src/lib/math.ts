@@ -1,4 +1,12 @@
 /** Small numeric helpers. */
+
+/** The longest delay setTimeout honours; larger values fire immediately */
+export const MAX_TIMER_MS = 2_147_483_647;
+
+/** A safe setTimeout delay: never negative, never past what the browser accepts */
+export function timerDelay(ms: number): number {
+  return Math.min(MAX_TIMER_MS, Math.max(0, ms));
+}
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }

@@ -1,5 +1,6 @@
 /** Decides when the visitor counts as idle, active or busy. */
 import type { MediaDriver } from '../drivers/media.js';
+import { timerDelay } from '../lib/math.js';
 
 const MOVE_THRESHOLD_PX = 10;
 const REARM_INTERVAL_MS = 250;
@@ -13,7 +14,7 @@ export class IdleTracker {
 
   start(ms: number, onIdle: () => void): void {
     this.stop();
-    this.timer = setTimeout(onIdle, Math.max(0, ms));
+    this.timer = setTimeout(onIdle, timerDelay(ms));
   }
 
   stop(): void {

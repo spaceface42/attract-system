@@ -1,6 +1,7 @@
 const partialCache = new Map<string, string>();
 const MAX_PARTIAL_CACHE_SIZE = 10;
 const CSS_URL_PATTERN = /url\(\s*(?:(["'])([^"']+)\1|([^)"']+))\s*\)/gi;
+const CSS_IMPORT_PATTERN = /@import\s+(["'])([^"']+)\1/gi;
 const DEFAULT_ASSET_ATTRIBUTES = ['src', 'poster', 'data-src'] as const;
 
 export interface PartialLoadOptions {
@@ -84,16 +85,7 @@ function rebaseHtmlDom(rawHtml: string, baseUrl: string, assetAttributes: string
   root.querySelectorAll('[srcset]').forEach((el) => {
     const srcset = el.getAttribute('srcset');
     if (!srcset) return;
-    const rebasedSrcset = srcset
-      .split(',')
-      .map((candidate) => {
-        const parts = candidate.trim().split(/\s+/);
-        if (parts.length === 0 || !parts[0]) return candidate;
-        parts[0] = rebaseRelativeUrl(parts[0], baseUrl);
-        return parts.join(' ');
-      })
-      .join(', ');
-    el.setAttribute('srcset', rebasedSrcset);
+    el.setAttribute('srcset', rebaseSrcset(srcset, (val) => rebaseRelativeUrl(val, baseUrl)));
   });
 
   // 3. Rebase <link rel="stylesheet" href="..."> regardless of attribute order
@@ -113,11 +105,69 @@ function rebaseHtmlDom(rawHtml: string, baseUrl: string, assetAttributes: string
     }
   });
 
+  // 5. Rebase url(...) in inline style attributes
+  root.querySelectorAll('[style]').forEach((el) => {
+    const style = el.getAttribute('style');
+    if (style && /url\(/i.test(style)) {
+      el.setAttribute(
+        'style',
+        rebaseCssUrls(style, (val) => rebaseRelativeUrl(val, baseUrl))
+      );
+    }
+  });
+
+  // 6. Rebase SVG references to external files (<image>, <use>, <feImage>)
+  root.querySelectorAll('image, use, feImage').forEach((el) => {
+    for (const attr of ['href', 'xlink:href']) {
+      const val = el.getAttribute(attr);
+      if (val) el.setAttribute(attr, rebaseRelativeUrl(val, baseUrl));
+    }
+  });
+
   return tpl.innerHTML;
 }
 
+/**
+ * Rebases the URL of every candidate in a srcset. A URL may contain commas
+ * (data: URIs do), so candidates are split the way browsers split them:
+ * a URL runs to the next whitespace, descriptors run to the next comma.
+ */
+function rebaseSrcset(srcset: string, rebaseValue: (value: string) => string): string {
+  const candidates: string[] = [];
+  let i = 0;
+
+  while (i < srcset.length) {
+    while (i < srcset.length && /[\s,]/.test(srcset[i])) i += 1;
+    if (i >= srcset.length) break;
+
+    const urlStart = i;
+    while (i < srcset.length && !/\s/.test(srcset[i])) i += 1;
+    let url = srcset.slice(urlStart, i);
+    let descriptors = '';
+
+    if (url.endsWith(',')) {
+      url = url.replace(/,+$/, '');
+    } else {
+      const descriptorStart = i;
+      while (i < srcset.length && srcset[i] !== ',') i += 1;
+      descriptors = srcset.slice(descriptorStart, i).trim();
+    }
+
+    candidates.push(descriptors ? `${rebaseValue(url)} ${descriptors}` : rebaseValue(url));
+  }
+
+  return candidates.join(', ');
+}
+
 function rebaseCssUrls(css: string, rebaseValue: (value: string) => string): string {
-  return css.replace(
+  const withImports = css.replace(
+    CSS_IMPORT_PATTERN,
+    (fullMatch, quote: string, value: string) => {
+      const nextValue = rebaseValue(value.trim());
+      return nextValue === value.trim() ? fullMatch : `@import ${quote}${nextValue}${quote}`;
+    }
+  );
+  return withImports.replace(
     CSS_URL_PATTERN,
     (fullMatch, quote: string | undefined, quotedValue: string | undefined, bareValue: string | undefined) => {
       const value = (quotedValue ?? bareValue ?? '').trim();

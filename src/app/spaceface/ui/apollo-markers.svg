@@ -1,77 +1,74 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="620" height="620" viewBox="0 0 620 620">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet" width="100%" height="100%" style="position:fixed;inset:0;z-index:9999;pointer-events:none;mix-blend-mode:difference;" aria-hidden="true">
   <defs>
     <style>
-      .cross-stroke {
+      .reseau {
         fill: none;
-        stroke: #000;
-        stroke-width: 0.5;
-        stroke-linecap: square;
-      }
-      .tick-minor {
-        fill: none;
-        stroke: #999;
-        stroke-width: 0.5;
-      }
-      .tick-major {
-        fill: none;
-        stroke: #444;
-        stroke-width: 0.75;
-      }
-      .coord-label {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 9px;
-        fill: #666;
+        stroke: #ffffff;
+        stroke-width: 1px;
+        vector-effect: non-scaling-stroke;
+        shape-rendering: crispEdges;
       }
     </style>
 
     
-    <pattern id="cross-grid" x="22.5" y="22.5" width="115" height="115" patternUnits="userSpaceOnUse">
-      <path class="cross-stroke" d="M48.5 57.5 H66.5 M57.5 48.5 V66.5" />
-    </pattern>
+    <g id="cross-std">
+      <line x1="-10" y1="0" x2="10" y2="0" />
+      <line x1="0" y1="-10" x2="0" y2="10" />
+    </g>
 
     
-    <pattern id="ruler-x" x="80" y="0" width="23" height="6" patternUnits="userSpaceOnUse">
-      <path class="tick-minor" d="M0 0 V4" />
-    </pattern>
-
-    
-    <pattern id="ruler-y" x="0" y="80" width="6" height="23" patternUnits="userSpaceOnUse">
-      <path class="tick-minor" d="M0 0 H4" />
-    </pattern>
+    <g id="cross-center">
+      <line x1="-20" y1="0" x2="20" y2="0" />
+      <line x1="0" y1="-20" x2="0" y2="20" />
+    </g>
   </defs>
 
-  
-  <rect x="0.25" y="0.25" width="619.5" height="619.5" fill="none" stroke="#ccc" stroke-width="0.5" />
-
-  
-  <rect x="11" y="0" width="598" height="6" fill="url(#ruler-x)" />
-  <rect x="0" y="11" width="6" height="598" fill="url(#ruler-y)" />
-
-  
-  <g>
+  <g class="reseau">
     
-    <path class="tick-major" d="M80 0 V8 M195 0 V8 M310 0 V8 M425 0 V8 M540 0 V8" />
-    <text class="coord-label" x="80" y="17" text-anchor="middle">80</text>
-    <text class="coord-label" x="195" y="17" text-anchor="middle">195</text>
-    <text class="coord-label" x="310" y="17" text-anchor="middle">310</text>
-    <text class="coord-label" x="425" y="17" text-anchor="middle">425</text>
-    <text class="coord-label" x="540" y="17" text-anchor="middle">540</text>
+    <use href="#cross-std" x="100" y="100" />
+    <use href="#cross-std" x="300" y="100" />
+    <use href="#cross-std" x="500" y="100" />
+    <use href="#cross-std" x="700" y="100" />
+    <use href="#cross-std" x="900" y="100" />
 
     
-    <path class="tick-major" d="M0 80 H8 M0 195 H8 M0 310 H8 M0 425 H8 M0 540 H8" />
-    <text class="coord-label" x="11" y="83" text-anchor="start">80</text>
-    <text class="coord-label" x="11" y="198" text-anchor="start">195</text>
-    <text class="coord-label" x="11" y="313" text-anchor="start">310</text>
-    <text class="coord-label" x="11" y="428" text-anchor="start">425</text>
-    <text class="coord-label" x="11" y="543" text-anchor="start">540</text>
-  </g>
+    <use href="#cross-std" x="100" y="300" />
+    <use href="#cross-std" x="300" y="300" />
+    <use href="#cross-std" x="500" y="300" />
+    <use href="#cross-std" x="700" y="300" />
+    <use href="#cross-std" x="900" y="300" />
 
-  
-  <rect x="22.5" y="22.5" width="575" height="575" fill="url(#cross-grid)" />
+    
+    <use href="#cross-std" x="100" y="500" />
+    <use href="#cross-std" x="300" y="500" />
+    <use href="#cross-center" x="500" y="500" />
+    <use href="#cross-std" x="700" y="500" />
+    <use href="#cross-std" x="900" y="500" />
 
-  
-  <g transform="translate(310, 310)">
-    <rect x="-12" y="-12" width="24" height="24" fill="#fff" />
-    <path class="cross-stroke" d="M-18 0 H18 M0 -18 V18" />
+    
+    <use href="#cross-std" x="100" y="700" />
+    <use href="#cross-std" x="300" y="700" />
+    <use href="#cross-std" x="500" y="700" />
+    <use href="#cross-std" x="700" y="700" />
+    <use href="#cross-std" x="900" y="700" />
+
+    
+    <use href="#cross-std" x="100" y="900" />
+    <use href="#cross-std" x="300" y="900" />
+    <use href="#cross-std" x="500" y="900" />
+    <use href="#cross-std" x="700" y="900" />
+    <use href="#cross-std" x="900" y="900" />
+
+    
+    <line x1="500" y1="20" x2="500" y2="38" />
+    <line x1="500" y1="980" x2="500" y2="962" />
+    <line x1="20" y1="500" x2="38" y2="500" />
+    <line x1="980" y1="500" x2="962" y2="500" />
+
+    
+    <polyline points="20,48 20,20 48,20" />
+    <polyline points="952,20 980,20 980,48" />
+    <polyline points="20,952 20,980 48,980" />
+    <polyline points="952,980 980,980 980,952" />
   </g>
 </svg>

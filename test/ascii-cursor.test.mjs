@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 
 const dom = new JSDOM('<body></body>', { pretendToBeVisual: true });
-for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'requestAnimationFrame', 'cancelAnimationFrame']) {
+for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'requestAnimationFrame', 'cancelAnimationFrame', 'AbortController', 'AbortSignal']) {
   globalThis[key] = dom.window[key];
 }
 dom.window.matchMedia = () => ({ matches: false });
@@ -47,4 +47,29 @@ test('an empty numeric attribute no longer counts as zero', () => {
   cursor.setAttribute('radius', '');
   assert.equal(cursor.config.maxOpacity, 0.85);
   assert.equal(cursor.config.radius, 38);
+});
+
+test('the pointer leaving the page stops the trail', () => {
+  const cursor = create();
+  cursor.pointer = { ...cursor.pointer, moving: true };
+  cursor.last = { x: 5, y: 5 };
+  cursor.configure({ finePointerOnly: false });
+  document.body.append(cursor);
+
+  document.documentElement.dispatchEvent(new dom.window.Event('pointerleave'));
+  assert.equal(cursor.pointer.moving, false);
+  assert.equal(cursor.last, null);
+  cursor.remove();
+});
+
+test('the canvas is sized to the viewport without scrollbars', () => {
+  Object.defineProperty(document.documentElement, 'clientWidth', { value: 985, configurable: true });
+  Object.defineProperty(document.documentElement, 'clientHeight', { value: 700, configurable: true });
+  const cursor = create();
+  cursor.configure({ finePointerOnly: false });
+  document.body.append(cursor);
+
+  assert.equal(cursor.viewportWidth, 985);
+  assert.equal(cursor.viewportHeight, 700);
+  cursor.remove();
 });

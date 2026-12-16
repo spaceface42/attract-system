@@ -2,6 +2,7 @@
  * Looks after the one mounted scene: mount with timeout and abort, unmount,
  * resize and errors. It changes no lifecycle state; it reports to the kernel.
  */
+import { timerDelay } from '../lib/math.js';
 import { watchResize } from '../drivers/resize.js';
 import type { AttractScene, SceneErrorPhase } from './types.js';
 
@@ -45,7 +46,7 @@ export class SceneHost {
 
     const timeoutId = setTimeout(() => {
       fail('mount', new Error(`Scene mount timed out after ${options.timeoutMs}ms`));
-    }, options.timeoutMs);
+    }, timerDelay(options.timeoutMs));
     signal.addEventListener('abort', () => clearTimeout(timeoutId), { once: true });
 
     try {

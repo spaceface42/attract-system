@@ -20,6 +20,11 @@ export interface FloatingImagesSceneOptions {
   innerScene: AttractScene;
   itemSelector?: string;
   baseSpeed?: number;
+  /**
+   * What happens to an image under the pointer. Moving the pointer more than
+   * a few pixels ends attract mode, so this only shows with a pointer that
+   * barely moves, or with touch and pen input.
+   */
   hoverBehavior?: 'none' | 'slow' | 'pause';
   hoverSlowMultiplier?: number;
   initialDistribution?: 'gaussian' | 'random';

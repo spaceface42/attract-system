@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet" width="100%" height="100%" style="position:fixed;inset:0;z-index:9999;pointer-events:none;mix-blend-mode:difference;" aria-hidden="true">
+  <defs>
+    <style>
+      .reseau {
+        fill: none;
+        stroke: #ffffff;
+        stroke-width: 1px;
+        vector-effect: non-scaling-stroke;
+        shape-rendering: crispEdges;
+      }
+      .reseau-label {
+        fill: #ffffff;
+        stroke: none;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        opacity: 0.75;
+      }
+    </style>
+
+    
+    <g id="cross-std">
+      <line x1="-10" y1="0" x2="10" y2="0" />
+      <line x1="0" y1="-10" x2="0" y2="10" />
+    </g>
+
+    
+    <g id="cross-center">
+      <line x1="-20" y1="0" x2="20" y2="0" />
+      <line x1="0" y1="-20" x2="0" y2="20" />
+    </g>
+  </defs>
+
+  <g class="reseau">
+    
+    <rect x="20" y="20" width="960" height="960" stroke-opacity="0.35" />
+
+    
+    <use href="#cross-std" x="100" y="100" />
+    <text class="reseau-label" x="114" y="92">A1</text>
+    <use href="#cross-std" x="300" y="100" />
+    <text class="reseau-label" x="314" y="92">A2</text>
+    <use href="#cross-std" x="500" y="100" />
+    <text class="reseau-label" x="514" y="92">A3</text>
+    <use href="#cross-std" x="700" y="100" />
+    <text class="reseau-label" x="714" y="92">A4</text>
+    <use href="#cross-std" x="900" y="100" />
+    <text class="reseau-label" x="914" y="92">A5</text>
+
+    
+    <use href="#cross-std" x="100" y="300" />
+    <text class="reseau-label" x="114" y="292">B1</text>
+    <use href="#cross-std" x="300" y="300" />
+    <text class="reseau-label" x="314" y="292">B2</text>
+    <use href="#cross-std" x="500" y="300" />
+    <text class="reseau-label" x="514" y="292">B3</text>
+    <use href="#cross-std" x="700" y="300" />
+    <text class="reseau-label" x="714" y="292">B4</text>
+    <use href="#cross-std" x="900" y="300" />
+    <text class="reseau-label" x="914" y="292">B5</text>
+
+    
+    <use href="#cross-std" x="100" y="500" />
+    <text class="reseau-label" x="114" y="492">C1</text>
+    <use href="#cross-std" x="300" y="500" />
+    <text class="reseau-label" x="314" y="492">C2</text>
+    <use href="#cross-center" x="500" y="500" />
+    <text class="reseau-label" x="524" y="488">C3 // 00</text>
+    <use href="#cross-std" x="700" y="500" />
+    <text class="reseau-label" x="714" y="492">C4</text>
+    <use href="#cross-std" x="900" y="500" />
+    <text class="reseau-label" x="914" y="492">C5</text>
+
+    
+    <use href="#cross-std" x="100" y="700" />
+    <text class="reseau-label" x="114" y="692">D1</text>
+    <use href="#cross-std" x="300" y="700" />
+    <text class="reseau-label" x="314" y="692">D2</text>
+    <use href="#cross-std" x="500" y="700" />
+    <text class="reseau-label" x="514" y="692">D3</text>
+    <use href="#cross-std" x="700" y="700" />
+    <text class="reseau-label" x="714" y="692">D4</text>
+    <use href="#cross-std" x="900" y="700" />
+    <text class="reseau-label" x="914" y="692">D5</text>
+
+    
+    <use href="#cross-std" x="100" y="900" />
+    <text class="reseau-label" x="114" y="892">E1</text>
+    <use href="#cross-std" x="300" y="900" />
+    <text class="reseau-label" x="314" y="892">E2</text>
+    <use href="#cross-std" x="500" y="900" />
+    <text class="reseau-label" x="514" y="892">E3</text>
+    <use href="#cross-std" x="700" y="900" />
+    <text class="reseau-label" x="714" y="892">E4</text>
+    <use href="#cross-std" x="900" y="900" />
+    <text class="reseau-label" x="914" y="892">E5</text>
+
+    
+    <line x1="500" y1="20" x2="500" y2="38" />
+    <line x1="500" y1="980" x2="500" y2="962" />
+    <line x1="20" y1="500" x2="38" y2="500" />
+    <line x1="980" y1="500" x2="962" y2="500" />
+
+    
+    <polyline points="20,48 20,20 48,20" />
+    <polyline points="952,20 980,20 980,48" />
+    <polyline points="20,952 20,980 48,980" />
+    <polyline points="952,980 980,980 980,952" />
+  </g>
+</svg>

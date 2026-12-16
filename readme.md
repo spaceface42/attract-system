@@ -161,9 +161,9 @@ launch({
 
 * **`attract.setScene(scene: AttractScene | null)`**: Attaches or hot-swaps a scene plugin. Safely aborts and unmounts any active scene before mounting the replacement.
 * **`attract.enter(): Promise<void>`**: Enters attract mode. Resolves once the scene is visible or the attempt has ended.
-* **`attract.exit(): Promise<void>`**: Exits attract mode. The scene is unmounted after the fade.
+* **`attract.exit(): Promise<void>`**: Exits attract mode. The promise resolves once the stage has faded out and the scene is unmounted (or at once if attract mode is already off).
 * **`attract.resetIdleTimer(): void`**: Resets the inactivity countdown.
-* **`attract.signal: ReadonlySignal<boolean>`**: Read-only reactive view of the active state (`attract.signal.value` and `attract.signal.subscribe(fn)`).
+* **`attract.signal: ReadonlySignal<boolean>`**: Read-only reactive view of the visible state (`attract.signal.value` and `attract.signal.subscribe(fn)`). It is `true` from `attract:start` to `attract:stop`, not while the scene is still mounting.
 * **`attract.state`**: Lifecycle state: `disconnected`, `idle`, `mounting` (also while swapping scenes), `active`, or `exiting`.
 
 ### Custom Events
@@ -171,7 +171,7 @@ launch({
 | Event Name | `e.detail` Payload | When Fired |
 | :--- | :--- | :--- |
 | `attract:start` | `{ wakeLockAcquired: boolean }` | Idle timeout reached (or `enter()` called) and scene mounted. |
-| `attract:stop` | `null` | User input detected (`>10px` pointer move, click, key, wheel), tab hidden, or `exit()` called. |
+| `attract:stop` | `null` | User input detected (`>10px` pointer move, click, key, wheel), tab hidden, or `exit()` called. Only fires after a matching `attract:start`: leaving while the scene is still mounting, or a failed mount, sends `attract:error` but no stop. |
 | `attract:resize` | `{ width: number, height: number }` | Stage dimensions changed while attract mode is active. |
 | `attract:visibility` | `{ hidden: boolean }` | Document visibility state changed (`visibilitychange`). |
 | `attract:error` | `{ phase: 'mount' \| 'runtime' \| 'resize' \| 'unmount', error: unknown, scene: AttractScene \| null, sceneName: string \| null }` | A scene plugin threw an error or exceeded `mount-timeout`. |
@@ -235,5 +235,5 @@ export interface AttractScene {
 * **`FloatingImagesScene` (`src/programs/scenes/floating-images-scene.ts`)**: Sub-pixel `translate3d` ambient physics scene with soft item-to-item steering repulsion over declarative HTML partials or templates.
 * **`PlaylistScene` (`src/programs/scenes/playlist-scene.ts`)**: Rotates scenes on a timer. `stepTimeoutMs` (default 5000) limits how long each later scene may take to mount.
 * **`SlidePlayerScene` (`src/programs/scenes/slide-player-scene.ts`)**: Autoplaying slides over markup from another scene.
-* **HTML Partial & Inline Template Loader (`src/programs/scenes/html-partial-scene.ts`)**: Loads external `.html` partials (`createHtmlPartialScene`) or inline `<template>` elements (`createInlineTemplateScene`) with Shadow DOM style isolation, relative URL rebasing, LRU caching, and asset preloading before fade-in.
+* **HTML Partial & Inline Template Loader (`src/programs/scenes/html-partial-scene.ts`)**: Loads external `.html` partials (`createHtmlPartialScene`) or inline `<template>` elements (`createInlineTemplateScene`) with Shadow DOM style isolation, relative URL rebasing, LRU caching, and asset preloading before fade-in. Relative URLs are rebased in `src`, `poster`, `data-src`, `srcset`, stylesheet links, `url(...)` and `@import "..."` in `<style>` blocks and inline `style` attributes, and SVG `<image>`/`<use>` references. Links (`<a href>`) are left alone, and `<script>` tags in a partial never run.
 * **Async Image Helper (`loadImage(src, signal?)` in `src/os/assets.ts`, re-exported by `attract-mode.ts`)**: Downloads and off-thread decodes (`img.decode()`) images while honoring `AbortSignal` cancellation.
