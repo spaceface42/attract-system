@@ -1,0 +1,133 @@
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 620">
+  <defs>
+    
+    <clipPath id="screen-clip">
+      <path d="M165.8,443c-15.9,0-28.8-12.9-28.8-28.9v-208.2c0-16,12.9-28.9,28.8-28.9h288.3c15.9,0,28.8,12.9,28.8,28.9v208.2c0,16-12.9,28.9-28.8,28.9H165.8Z" />
+    </clipPath>
+
+    
+    <pattern id="static-noise" width="80" height="80" patternUnits="userSpaceOnUse">
+      
+      <rect x="4" y="7" width="15" height="10" rx="3.5" fill="#2D2D32" opacity="0.82" />
+      <rect x="42" y="5" width="12" height="12" rx="3.5" fill="#3F3F46" opacity="0.72" />
+      <rect x="22" y="30" width="16" height="10" rx="3.5" fill="#2D2D32" opacity="0.78" />
+      <rect x="60" y="35" width="13" height="12" rx="3.5" fill="#27272A" opacity="0.85" />
+      <rect x="7" y="58" width="12" height="12" rx="3.5" fill="#3F3F46" opacity="0.70" />
+      <rect x="40" y="60" width="17" height="10" rx="3.5" fill="#2D2D32" opacity="0.80" />
+
+      
+      <rect x="25" y="10" width="12" height="10" rx="3.5" fill="#FFFFFF" opacity="0.75" />
+      <rect x="60" y="15" width="13" height="9" rx="3.5" fill="#FFFFFF" opacity="0.70" />
+      <rect x="5" y="35" width="12" height="10" rx="3.5" fill="#FFFFFF" opacity="0.80" />
+      <rect x="42" y="42" width="13" height="10" rx="3.5" fill="#FFFFFF" opacity="0.72" />
+      <rect x="22" y="62" width="13" height="9" rx="3.5" fill="#FFFFFF" opacity="0.68" />
+    </pattern>
+
+    <style>
+      .tv, .antenna {
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke: #1C1C1C;
+        stroke-width: 11px;
+      }
+      .antenna-tip {
+        fill: #3F3F46;
+        stroke: #1C1C1C;
+        stroke-width: 9px;
+      }
+      #television path.screen-glass {
+        fill: rgba(28, 28, 28, 0.07);
+        stroke: none;
+      }
+      #television path.screen-frame {
+        fill: none;
+      }
+      #spaceface .spaceface-on {
+        stroke: #1C1C1C;
+        stroke-width: 11px;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+      }
+
+      @keyframes blink {
+        0%, 88% { opacity: 0; }
+        91%, 100% { opacity: 1; }
+      }
+
+      /* Lightweight GPU-only transform jumps scaled to the 80x80 grid */
+      @keyframes static-crackle {
+        0%   { transform: translate(0px, 0px); }
+        16%  { transform: translate(-40px, 25px); }
+        33%  { transform: translate(30px, -50px); }
+        50%  { transform: translate(-55px, -20px); }
+        66%  { transform: translate(45px, 40px); }
+        83%  { transform: translate(-25px, 55px); }
+        100% { transform: translate(0px, 0px); }
+      }
+
+      /* Punchy cartoon horizontal sync snap */
+      @keyframes sync-jitter {
+        0%, 18%, 29%, 62%, 72%, 100% { transform: translateX(0px); }
+        19% { transform: translateX(-8px); }
+        21% { transform: translateX(7px); }
+        23% { transform: translateX(-5px); }
+        25% { transform: translateX(4px); }
+        27% { transform: translateX(-2px); }
+        63% { transform: translateX(7px); }
+        65% { transform: translateX(-7px); }
+        67% { transform: translateX(4px); }
+        69% { transform: translateX(-2px); }
+      }
+
+      .static-sheet {
+        will-change: transform;
+        animation: static-crackle 0.65s steps(1, end) infinite;
+      }
+
+      #spaceface {
+        animation:
+          blink 8s infinite,
+          sync-jitter 7.9s steps(1, end) infinite;
+      }
+      #spaceface circle.spaceface-on {
+        stroke: #F14429;
+      }
+    </style>
+  </defs>
+
+  <g id="television">
+    
+    <g id="legs">
+      <line class="tv" x1="262" y1="443" x2="205" y2="577" />
+      <line class="tv" x1="358" y1="443" x2="415" y2="577" />
+    </g>
+
+    
+    <g id="antennas">
+      <line class="antenna" x1="262" y1="177" x2="205" y2="127" />
+      <circle class="antenna-tip" cx="201" cy="123" r="11" />
+      <line class="antenna" x1="358" y1="177" x2="415" y2="127" />
+      <circle class="antenna-tip" cx="419" cy="123" r="11" />
+    </g>
+
+    
+    <path class="screen-glass" d="M165.8,443c-15.9,0-28.8-12.9-28.8-28.9v-208.2c0-16,12.9-28.9,28.8-28.9h288.3c15.9,0,28.8,12.9,28.8,28.9v208.2c0,16-12.9,28.9-28.8,28.9H165.8Z" />
+
+    
+    <g clip-path="url(#screen-clip)">
+      
+      <rect class="static-sheet" x="60" y="100" width="500" height="420" fill="url(#static-noise)" pointer-events="none" />
+
+      
+      <g id="spaceface">
+        <circle class="spaceface-on" cx="268.3" cy="278.2" r="23.5" />
+        <polyline class="spaceface-on" points="369.4 248.3 374.5 293.3 337.4 264.3 337.4 297.3" />
+        <path class="spaceface-on" d="M368.2,351.6c-13.1,13.1-31.2,21.2-51.2,21.2s-38.1-8.1-51.2-21.2" />
+      </g>
+    </g>
+
+    
+    <path class="tv screen-frame" d="M165.8,443c-15.9,0-28.8-12.9-28.8-28.9v-208.2c0-16,12.9-28.9,28.8-28.9h288.3c15.9,0,28.8,12.9,28.8,28.9v208.2c0,16-12.9,28.9-28.8,28.9H165.8Z" />
+  </g>
+</svg>

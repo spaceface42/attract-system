@@ -1,0 +1,211 @@
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 620">
+  <defs>
+    
+    <clipPath id="screen-clip">
+      <path d="M165.8,443c-15.9,0-28.8-12.9-28.8-28.9v-208.2c0-16,12.9-28.9,28.8-28.9h288.3c15.9,0,28.8,12.9,28.8,28.9v208.2c0,16-12.9,28.9-28.8,28.9H165.8Z" />
+    </clipPath>
+
+    
+    <pattern id="static-snow-fine" width="44" height="44" patternUnits="userSpaceOnUse">
+      <rect x="2" y="4" width="3" height="3" fill="#27272A" opacity="0.80" />
+      <rect x="13" y="3" width="4" height="3" fill="#3F3F46" opacity="0.72" />
+      <rect x="29" y="6" width="3" height="3" fill="#1C1C1C" opacity="0.85" />
+      <rect x="38" y="10" width="3" height="4" fill="#3F3F46" opacity="0.70" />
+      <rect x="7" y="14" width="4" height="3" fill="#1C1C1C" opacity="0.78" />
+      <rect x="22" y="16" width="3" height="3" fill="#27272A" opacity="0.82" />
+      <rect x="35" y="20" width="4" height="3" fill="#3F3F46" opacity="0.75" />
+      <rect x="4" y="26" width="3" height="3" fill="#27272A" opacity="0.80" />
+      <rect x="17" y="28" width="3" height="3" fill="#1C1C1C" opacity="0.85" />
+      <rect x="31" y="32" width="4" height="3" fill="#3F3F46" opacity="0.72" />
+      <rect x="11" y="37" width="3" height="3" fill="#27272A" opacity="0.78" />
+      <rect x="26" y="39" width="4" height="3" fill="#1C1C1C" opacity="0.82" />
+      <rect x="40" y="38" width="3" height="3" fill="#3F3F46" opacity="0.74" />
+
+      
+      <rect x="10" y="5" width="3" height="3" fill="#FFFFFF" opacity="0.85" />
+      <rect x="24" y="9" width="4" height="3" fill="#FFFFFF" opacity="0.80" />
+      <rect x="16" y="18" width="3" height="3" fill="#FFFFFF" opacity="0.88" />
+      <rect x="32" y="23" width="3" height="3" fill="#FFFFFF" opacity="0.78" />
+      <rect x="9" y="31" width="4" height="3" fill="#FFFFFF" opacity="0.82" />
+      <rect x="22" y="34" width="3" height="3" fill="#FFFFFF" opacity="0.85" />
+      <rect x="37" y="41" width="3" height="3" fill="#FFFFFF" opacity="0.80" />
+    </pattern>
+
+    
+    <pattern id="static-snow-streaks" width="60" height="60" patternUnits="userSpaceOnUse">
+      <rect x="4" y="6" width="11" height="3" fill="#1C1C1C" opacity="0.82" />
+      <rect x="32" y="9" width="8" height="4" fill="#27272A" opacity="0.78" />
+      <rect x="16" y="21" width="15" height="3" fill="#1C1C1C" opacity="0.85" />
+      <rect x="43" y="27" width="10" height="3" fill="#3F3F46" opacity="0.76" />
+      <rect x="6" y="37" width="9" height="4" fill="#27272A" opacity="0.80" />
+      <rect x="28" y="44" width="13" height="3" fill="#1C1C1C" opacity="0.84" />
+      <rect x="12" y="53" width="10" height="3" fill="#3F3F46" opacity="0.75" />
+
+      
+      <rect x="20" y="7" width="10" height="3" fill="#FFFFFF" opacity="0.85" />
+      <rect x="39" y="16" width="12" height="3" fill="#FFFFFF" opacity="0.80" />
+      <rect x="9" y="28" width="11" height="3" fill="#FFFFFF" opacity="0.88" />
+      <rect x="45" y="48" width="10" height="3" fill="#FFFFFF" opacity="0.82" />
+    </pattern>
+
+    <style>
+      .tv, .antenna {
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke: #1C1C1C;
+        stroke-width: 11px;
+      }
+      #television path.screen-glass {
+        fill: rgba(28, 28, 28, 0.08);
+        stroke: none;
+      }
+      #television path.screen-frame {
+        fill: none;
+      }
+      #spaceface .spaceface-on {
+        stroke: #1C1C1C;
+        stroke-width: 11px;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+      }
+
+      @keyframes blink {
+        0%, 88% { opacity: 0; }
+        91%, 100% { opacity: 1; }
+      }
+
+      /* Fast, nervous 2D snow jitter for fine speckles */
+      @keyframes crackle-fine {
+        0%   { transform: translate(0px, 0px); }
+        14%  { transform: translate(-18px, 11px); }
+        28%  { transform: translate(26px, -16px); }
+        42%  { transform: translate(-30px, -22px); }
+        57%  { transform: translate(14px, 27px); }
+        71%  { transform: translate(-11px, 19px); }
+        85%  { transform: translate(21px, -9px); }
+        100% { transform: translate(0px, 0px); }
+      }
+
+      /* Asynchronous horizontal-biased jumps + occasional horizontal stretch glitch for streaks */
+      @keyframes crackle-streaks {
+        0%   { transform: translate(0px, 0px) scaleX(1); }
+        16%  { transform: translate(30px, 16px) scaleX(1); }
+        32%  { transform: translate(-40px, 32px) scaleX(1.35); }
+        36%  { transform: translate(21px, 32px) scaleX(1); }
+        52%  { transform: translate(19px, -28px) scaleX(1); }
+        68%  { transform: translate(-35px, -14px) scaleX(1); }
+        82%  { transform: translate(32px, -14px) scaleX(1.5); }
+        86%  { transform: translate(-16px, 22px) scaleX(1); }
+        100% { transform: translate(0px, 0px) scaleX(1); }
+      }
+
+      /* Sporadic horizontal glitch tear bars across the screen */
+      @keyframes glitch-tear-1 {
+        0%, 21%, 25%, 67%, 70%, 100% { opacity: 0; transform: translate(0px, 0px); }
+        22% { opacity: 0.75; transform: translate(-18px, 0px); }
+        23% { opacity: 0.85; transform: translate(24px, 4px); }
+        24% { opacity: 0.60; transform: translate(-10px, -2px); }
+        68% { opacity: 0.80; transform: translate(20px, 65px); }
+        69% { opacity: 0.70; transform: translate(-22px, 68px); }
+      }
+
+      @keyframes glitch-tear-2 {
+        0%, 43%, 46%, 88%, 91%, 100% { opacity: 0; transform: translate(0px, 0px); }
+        44% { opacity: 0.80; transform: translate(22px, 0px); }
+        45% { opacity: 0.65; transform: translate(-26px, -5px); }
+        89% { opacity: 0.85; transform: translate(-20px, -70px); }
+        90% { opacity: 0.75; transform: translate(16px, -74px); }
+      }
+
+      /* Punchy horizontal sync snap on the face */
+      @keyframes sync-jitter {
+        0%, 18%, 29%, 62%, 72%, 100% { transform: translateX(0px); }
+        19% { transform: translateX(-9px); }
+        21% { transform: translateX(8px); }
+        23% { transform: translateX(-6px); }
+        25% { transform: translateX(5px); }
+        27% { transform: translateX(-2px); }
+        63% { transform: translateX(8px); }
+        65% { transform: translateX(-8px); }
+        67% { transform: translateX(4px); }
+        69% { transform: translateX(-2px); }
+      }
+
+      .static-sheet-fine {
+        will-change: transform;
+        animation: crackle-fine 0.37s steps(1, end) infinite;
+      }
+
+      .static-sheet-streaks {
+        transform-origin: center;
+        will-change: transform;
+        animation: crackle-streaks 0.61s steps(1, end) infinite;
+      }
+
+      .glitch-bar-1 {
+        will-change: transform, opacity;
+        animation: glitch-tear-1 5.3s steps(1, end) infinite;
+      }
+
+      .glitch-bar-2 {
+        will-change: transform, opacity;
+        animation: glitch-tear-2 7.1s steps(1, end) infinite;
+      }
+
+      #spaceface {
+        animation:
+          blink 8s infinite,
+          sync-jitter 7.9s steps(1, end) infinite;
+      }
+      #spaceface circle.spaceface-on {
+        stroke: #F14429;
+      }
+    </style>
+  </defs>
+
+  <g id="television">
+    
+    <g id="legs">
+      <line class="tv" x1="262" y1="443" x2="205" y2="577" />
+      <line class="tv" x1="358" y1="443" x2="415" y2="577" />
+    </g>
+
+    
+    <g id="antennas">
+      <line class="antenna" x1="262" y1="177" x2="205" y2="127" />
+      <line class="antenna" x1="358" y1="177" x2="415" y2="127" />
+    </g>
+
+    
+    <path class="screen-glass" d="M165.8,443c-15.9,0-28.8-12.9-28.8-28.9v-208.2c0-16,12.9-28.9,28.8-28.9h288.3c15.9,0,28.8,12.9,28.8,28.9v208.2c0,16-12.9,28.9-28.8,28.9H165.8Z" />
+
+    
+    <g clip-path="url(#screen-clip)">
+      
+      <rect class="static-sheet-fine" x="50" y="100" width="520" height="420" fill="url(#static-snow-fine)" pointer-events="none" />
+      
+      <rect class="static-sheet-streaks" x="50" y="100" width="520" height="420" fill="url(#static-snow-streaks)" pointer-events="none" />
+
+      
+      <g class="glitch-bar-1" pointer-events="none">
+        <rect x="137" y="235" width="346" height="9" fill="#1C1C1C" opacity="0.55" />
+        <rect x="137" y="244" width="346" height="5" fill="#FFFFFF" opacity="0.85" />
+      </g>
+      <g class="glitch-bar-2" pointer-events="none">
+        <rect x="137" y="348" width="346" height="7" fill="#FFFFFF" opacity="0.80" />
+        <rect x="137" y="355" width="346" height="11" fill="#1C1C1C" opacity="0.45" />
+      </g>
+
+      
+      <g id="spaceface">
+        <circle class="spaceface-on" cx="268.3" cy="278.2" r="23.5" />
+        <polyline class="spaceface-on" points="369.4 248.3 374.5 293.3 337.4 264.3 337.4 297.3" />
+        <path class="spaceface-on" d="M368.2,351.6c-13.1,13.1-31.2,21.2-51.2,21.2s-38.1-8.1-51.2-21.2" />
+      </g>
+    </g>
+
+    
+    <path class="tv screen-frame" d="M165.8,443c-15.9,0-28.8-12.9-28.8-28.9v-208.2c0-16,12.9-28.9,28.8-28.9h288.3c15.9,0,28.8,12.9,28.8,28.9v208.2c0,16-12.9,28.9-28.8,28.9H165.8Z" />
+  </g>
+</svg>

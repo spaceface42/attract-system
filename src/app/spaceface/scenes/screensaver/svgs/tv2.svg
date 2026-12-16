@@ -1,0 +1,170 @@
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 620">
+  <defs>
+    
+    <clipPath id="screen-clip">
+      <path d="M165.8,443c-15.9,0-28.8-12.9-28.8-28.9v-208.2c0-16,12.9-28.9,28.8-28.9h288.3c15.9,0,28.8,12.9,28.8,28.9v208.2c0,16-12.9,28.9-28.8,28.9H165.8Z" />
+    </clipPath>
+
+    
+    <pattern id="scanlines" width="24" height="24" patternUnits="userSpaceOnUse">
+      
+      <rect x="0" y="0" width="24" height="6" fill="#1C1C1C" opacity="0.28" />
+      
+      <rect x="0" y="6" width="24" height="3" fill="#FFFFFF" opacity="0.45" />
+      
+      <rect x="0" y="14" width="24" height="4" fill="#1C1C1C" opacity="0.18" />
+    </pattern>
+
+    
+    <linearGradient id="hum-gradient" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="rgba(255, 255, 255, 0)" />
+      <stop offset="20%" stop-color="rgba(255, 255, 255, 0.35)" />
+      <stop offset="55%" stop-color="rgba(255, 255, 255, 0.35)" />
+      <stop offset="56%" stop-color="rgba(33, 162, 157, 0.22)" />
+      <stop offset="85%" stop-color="rgba(33, 162, 157, 0.22)" />
+      <stop offset="100%" stop-color="rgba(33, 162, 157, 0)" />
+    </linearGradient>
+
+    <style>
+      .tv, .antenna {
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke: #1C1C1C;
+        stroke-width: 9px;
+      }
+      #television path.screen-glass {
+        fill: rgba(33,162,157,0.16);
+        stroke: none;
+      }
+      #television path.screen-frame {
+        fill: none;
+      }
+      #spaceface .spaceface-on {
+        stroke: #1C1C1C;
+        stroke-width: 9px;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+      }
+
+      @keyframes blink {
+        0%, 90% { opacity: 0; }
+        100% { opacity: 1; }
+      }
+
+      /* Snappy, stepped cartoon vertical roll across 2 pattern cycles (48px) */
+      @keyframes scanline-roll {
+        0%   { transform: translateY(0px); }
+        20%  { transform: translateY(12px); }
+        30%  { transform: translateY(24px); }
+        34%  { transform: translateY(10px); }
+        38%  { transform: translateY(28px); }
+        65%  { transform: translateY(36px); }
+        72%  { transform: translateY(22px); }
+        76%  { transform: translateY(42px); }
+        100% { transform: translateY(48px); }
+      }
+
+      /* Snappy back-and-forth horizontal cartoon sync bursts */
+      @keyframes scanline-shudder {
+        0%, 14%, 25%, 58%, 68%, 88%, 100% { transform: translateX(0px); }
+        15% { transform: translateX(-6px); }
+        17% { transform: translateX(5px); }
+        19% { transform: translateX(-4px); }
+        21% { transform: translateX(3px); }
+        23% { transform: translateX(-1.5px); }
+        59% { transform: translateX(6px); }
+        61% { transform: translateX(-5px); }
+        63% { transform: translateX(3.5px); }
+        65% { transform: translateX(-2px); }
+        89% { transform: translateX(-4px); }
+        91% { transform: translateX(4px); }
+      }
+
+      /* Face horizontal sync tear matching the cartoon interference bursts */
+      @keyframes sync-jitter {
+        0%, 18%, 29%, 62%, 72%, 100% { transform: translateX(0px); }
+        19% { transform: translateX(-6px); }
+        21% { transform: translateX(5px); }
+        23% { transform: translateX(-4px); }
+        25% { transform: translateX(3px); }
+        27% { transform: translateX(-1.5px); }
+        63% { transform: translateX(5px); }
+        65% { transform: translateX(-5.5px); }
+        67% { transform: translateX(3px); }
+        69% { transform: translateX(-2px); }
+      }
+
+      @keyframes hum-bar {
+        0%   { transform: translateY(-120px); }
+        38%  { transform: translateY(95px); }
+        44%  { transform: translateY(45px); }
+        100% { transform: translateY(310px); }
+      }
+
+      @keyframes crt-flicker {
+        0%, 16%, 18%, 35%, 37%, 61%, 64%, 83%, 85%, 100% { opacity: 1; }
+        17% { opacity: 0.65; }
+        36% { opacity: 0.78; }
+        62% { opacity: 0.55; }
+        63% { opacity: 0.90; }
+        84% { opacity: 0.68; }
+      }
+
+      .scanline-horizontal-layer {
+        animation: scanline-shudder 6.7s steps(1, end) infinite;
+      }
+      .scanline-sheet {
+        animation:
+          scanline-roll 3.7s steps(2, end) infinite,
+          crt-flicker 4.3s steps(1, end) infinite;
+      }
+      .hum-band {
+        animation: hum-bar 5.9s steps(24, end) infinite;
+      }
+
+      #spaceface {
+        animation:
+          blink 8s infinite,
+          sync-jitter 7.9s steps(1, end) infinite;
+        stroke: #1C1C1C;
+      }
+      #spaceface circle.spaceface-on {
+        stroke: rgba(241,68,41,1);
+      }
+    </style>
+  </defs>
+
+  <g id="spaceface">
+    <circle class="spaceface-on" cx="268.3" cy="278.2" r="23.5" />
+    <polyline class="spaceface-on" points="369.4 248.3 374.5 293.3 337.4 264.3 337.4 297.3" />
+    <path class="spaceface-on" d="M368.2,351.6c-13.1,13.1-31.2,21.2-51.2,21.2s-38.1-8.1-51.2-21.2" />
+  </g>
+  <g id="television">
+    <g id="legs">
+      <line class="tv" x1="262" y1="443" x2="205" y2="577" />
+      <line class="tv" x1="358" y1="443" x2="415" y2="577" />
+    </g>
+    <g>
+      <line class="antenna" x1="262" y1="177" x2="205" y2="127" />
+      <line class="antenna" x1="358" y1="177" x2="415" y2="127" />
+    </g>
+
+    
+    <path class="screen-glass" d="M165.8,443c-15.9,0-28.8-12.9-28.8-28.9v-208.2c0-16,12.9-28.9,28.8-28.9h288.3c15.9,0,28.8,12.9,28.8,28.9v208.2c0,16-12.9,28.9-28.8,28.9H165.8Z" />
+
+    
+    <g clip-path="url(#screen-clip)" pointer-events="none">
+      
+      <g class="scanline-horizontal-layer">
+        
+        <rect class="scanline-sheet" x="120" y="130" width="380" height="360" fill="url(#scanlines)" />
+      </g>
+      
+      <rect class="hum-band" x="130" y="177" width="360" height="72" fill="url(#hum-gradient)" />
+    </g>
+
+    
+    <path class="tv screen-frame" d="M165.8,443c-15.9,0-28.8-12.9-28.8-28.9v-208.2c0-16,12.9-28.9,28.8-28.9h288.3c15.9,0,28.8,12.9,28.8,28.9v208.2c0,16-12.9,28.9-28.8,28.9H165.8Z" />
+  </g>
+</svg>

@@ -1,0 +1,382 @@
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" viewBox="115 105 390 495">
+  <defs>
+    
+    <path id="screen-shape" d="M165.8,443c-15.9,0-28.8-12.9-28.8-28.9v-208.2c0-16,12.9-28.9,28.8-28.9h288.3c15.9,0,28.8,12.9,28.8,28.9v208.2c0,16-12.9,28.9-28.8,28.9H165.8Z" />
+
+    <clipPath id="screen-clip">
+      <use href="#screen-shape" />
+    </clipPath>
+
+    <style>
+      svg {
+        --ink: #1C1C1C;
+        --accent: #1C1C1C;
+        --spark: #FFFFFF;
+      }
+
+      .tv, .antenna {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 11px;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .face-stroke {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 8.5px;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .face-eye {
+        stroke: var(--accent);
+      }
+
+      .static-ink {
+        fill: var(--ink);
+        opacity: 0.95;
+      }
+
+      .static-spark {
+        fill: var(--spark);
+        opacity: 0.88;
+      }
+
+      /* 3-frame discrete vector static cycle */
+      @keyframes frame-1 {
+        0%, 33.3%    { visibility: visible; }
+        33.4%, 100%  { visibility: hidden; }
+      }
+      @keyframes frame-2 {
+        0%, 33.3%    { visibility: hidden; }
+        33.4%, 66.6% { visibility: visible; }
+        66.7%, 100%  { visibility: hidden; }
+      }
+      @keyframes frame-3 {
+        0%, 66.6%    { visibility: hidden; }
+        66.7%, 100%  { visibility: visible; }
+      }
+
+      /* Prominent static when screen is empty, calmer when ON face tunes in, surging during NO glitch */
+      @keyframes static-surge {
+        0%, 21.5%, 54.5%, 90%, 100% {
+          opacity: 0.68;
+          transform: rotate(0deg);
+        }
+        24%, 51.5% {
+          opacity: 0.42;
+          transform: rotate(0deg);
+        }
+        76.5% {
+          opacity: 1;
+          transform: rotate(-2.2deg);
+        }
+        80% {
+          opacity: 0.9;
+          transform: rotate(2deg);
+        }
+        84% {
+          opacity: 1;
+          transform: rotate(-1.4deg);
+        }
+        87.5% {
+          opacity: 0.85;
+          transform: rotate(1deg);
+        }
+      }
+
+      /* Extra dense snow during open-static stretches and glitch bursts */
+      @keyframes extra-noise-burst {
+        0%, 6%, 12%, 58%, 64% {
+          visibility: visible;
+          transform: translate(-10px, 6px);
+        }
+        3%, 9%, 61%, 67% {
+          visibility: visible;
+          transform: translate(12px, -8px);
+        }
+        15%, 57.5%, 68.5%, 75.5%, 91.5%, 100% {
+          visibility: hidden;
+          transform: translate(0px, 0px);
+        }
+        76%, 82%, 88% {
+          visibility: visible;
+          transform: translate(14px, 10px);
+        }
+        79%, 85%, 90% {
+          visibility: visible;
+          transform: translate(-16px, -12px);
+        }
+      }
+
+      /* "ON" smiling face: hidden at start, flickers in intermittently */
+      @keyframes face-on-cycle {
+        0%, 21.5%, 54.5%, 100% {
+          visibility: hidden;
+          opacity: 0;
+          transform: translateX(0px);
+        }
+        22% {
+          visibility: visible;
+          opacity: 0.45;
+          transform: translateX(-7px);
+        }
+        23.5% {
+          visibility: hidden;
+          opacity: 0;
+          transform: translateX(5px);
+        }
+        24.5%, 51.5% {
+          visibility: visible;
+          opacity: 1;
+          transform: translateX(0px);
+        }
+        52% {
+          visibility: visible;
+          opacity: 0.4;
+          transform: translateX(6px);
+        }
+        53% {
+          visibility: hidden;
+          opacity: 0;
+          transform: translateX(-5px);
+        }
+        53.8% {
+          visibility: visible;
+          opacity: 0.35;
+          transform: translateX(3px);
+        }
+      }
+
+      /* Glitch "NO" frowning face: swaps in during the heavy interference burst */
+      @keyframes face-no-cycle {
+        0%, 77%, 89.5%, 100% {
+          visibility: hidden;
+          opacity: 0;
+          transform: translateX(0px);
+        }
+        77.5% {
+          visibility: visible;
+          opacity: 0.85;
+          transform: translateX(6px);
+        }
+        79%, 86% {
+          visibility: visible;
+          opacity: 1;
+          transform: translateX(0px);
+        }
+        86.5% {
+          visibility: visible;
+          opacity: 0.7;
+          transform: translateX(-6px);
+        }
+        88% {
+          visibility: visible;
+          opacity: 0.95;
+          transform: translateX(3px);
+        }
+      }
+
+      /* Horizontal tear slice during signal loss &amp; NO glitch */
+      @keyframes tear-slice {
+        0%, 51.5%, 54.5%, 76%, 89.5%, 100% {
+          opacity: 0;
+          transform: translate(0px, 0px);
+        }
+        52.5% {
+          opacity: 0.8;
+          transform: translate(14px, -22px);
+        }
+        76.5% {
+          opacity: 0.9;
+          transform: translate(-16px, 0px);
+        }
+        81% {
+          opacity: 0.95;
+          transform: translate(20px, 42px);
+        }
+        86% {
+          opacity: 0.8;
+          transform: translate(-12px, -34px);
+        }
+      }
+
+      .static-stage {
+        transform-origin: 310px 310px;
+        animation: static-surge 9.6s steps(1, end) infinite;
+      }
+
+      .static-f1 { animation: frame-1 0.42s steps(1, end) infinite; }
+      .static-f2 { animation: frame-2 0.42s steps(1, end) infinite; }
+      .static-f3 { animation: frame-3 0.42s steps(1, end) infinite; }
+
+      .static-extra {
+        animation: extra-noise-burst 9.6s steps(1, end) infinite;
+      }
+
+      .glitch-tear {
+        animation: tear-slice 9.6s steps(1, end) infinite;
+      }
+
+      #face-on {
+        visibility: hidden;
+        opacity: 0;
+        animation: face-on-cycle 9.6s steps(1, end) infinite;
+      }
+
+      #face-no {
+        visibility: hidden;
+        opacity: 0;
+        animation: face-no-cycle 9.6s steps(1, end) infinite;
+      }
+
+      /* Static, legible fallback when reduced motion is enabled */
+      @media (prefers-reduced-motion: reduce) {
+        .static-stage,
+        .static-f1,
+        .static-f2,
+        .static-f3,
+        .static-extra,
+        .glitch-tear,
+        #face-on,
+        #face-no {
+          animation: none !important;
+        }
+        .static-stage {
+          opacity: 0.38;
+          transform: none;
+        }
+        .static-f1,
+        #face-on {
+          visibility: visible;
+          opacity: 1;
+          transform: none;
+        }
+        .static-f2,
+        .static-f3,
+        .static-extra,
+        #face-no {
+          visibility: hidden;
+        }
+        .glitch-tear { opacity: 0; }
+      }
+    </style>
+  </defs>
+
+  <g id="television">
+    
+    <g id="legs">
+      <line class="tv" x1="262" y1="443" x2="205" y2="577" />
+      <line class="tv" x1="358" y1="443" x2="415" y2="577" />
+    </g>
+
+    
+    <g id="antennas">
+      <line class="antenna" x1="262" y1="177" x2="205" y2="127" />
+      <line class="antenna" x1="358" y1="177" x2="415" y2="127" />
+    </g>
+
+    
+    <g clip-path="url(#screen-clip)">
+      <g class="static-stage" pointer-events="none">
+        
+        <g class="static-f1">
+          <rect class="static-ink" x="164" y="204" width="4" height="3" />
+          <rect class="static-spark" x="218" y="196" width="10" height="3" />
+          <rect class="static-ink" x="392" y="212" width="12" height="3" />
+          <rect class="static-ink" x="442" y="232" width="4" height="4" />
+          <rect class="static-spark" x="176" y="256" width="4" height="3" />
+          <rect class="static-ink" x="312" y="234" width="9" height="3" />
+          <rect class="static-ink" x="194" y="318" width="13" height="3" />
+          <rect class="static-spark" x="296" y="328" width="4" height="3" />
+          <rect class="static-ink" x="426" y="312" width="4" height="3" />
+          <rect class="static-spark" x="354" y="394" width="11" height="3" />
+          <rect class="static-ink" x="224" y="408" width="4" height="3" />
+          <rect class="static-ink" x="438" y="414" width="9" height="3" />
+        </g>
+
+        
+        <g class="static-f2">
+          <rect class="static-spark" x="182" y="198" width="4" height="3" />
+          <rect class="static-ink" x="284" y="208" width="11" height="3" />
+          <rect class="static-ink" x="418" y="196" width="4" height="3" />
+          <rect class="static-ink" x="156" y="242" width="10" height="3" />
+          <rect class="static-spark" x="344" y="226" width="12" height="3" />
+          <rect class="static-ink" x="448" y="278" width="4" height="4" />
+          <rect class="static-spark" x="212" y="302" width="9" height="3" />
+          <rect class="static-ink" x="324" y="316" width="4" height="3" />
+          <rect class="static-ink" x="404" y="346" width="13" height="3" />
+          <rect class="static-ink" x="172" y="388" width="4" height="3" />
+          <rect class="static-spark" x="278" y="412" width="10" height="3" />
+          <rect class="static-ink" x="412" y="402" width="4" height="3" />
+        </g>
+
+        
+        <g class="static-f3">
+          <rect class="static-ink" x="204" y="216" width="4" height="4" />
+          <rect class="static-ink" x="336" y="194" width="9" height="3" />
+          <rect class="static-spark" x="432" y="222" width="11" height="3" />
+          <rect class="static-ink" x="188" y="276" width="12" height="3" />
+          <rect class="static-spark" x="298" y="252" width="4" height="3" />
+          <rect class="static-ink" x="416" y="292" width="4" height="3" />
+          <rect class="static-ink" x="162" y="344" width="4" height="3" />
+          <rect class="static-spark" x="246" y="336" width="12" height="3" />
+          <rect class="static-ink" x="378" y="324" width="9" height="3" />
+          <rect class="static-ink" x="208" y="398" width="11" height="3" />
+          <rect class="static-spark" x="332" y="386" width="4" height="3" />
+          <rect class="static-ink" x="446" y="392" width="4" height="3" />
+        </g>
+
+        
+        <g class="static-extra">
+          <rect class="static-ink" x="158" y="214" width="14" height="3" />
+          <rect class="static-spark" x="248" y="202" width="5" height="4" />
+          <rect class="static-ink" x="362" y="218" width="16" height="3" />
+          <rect class="static-spark" x="424" y="206" width="4" height="3" />
+          <rect class="static-ink" x="192" y="238" width="4" height="4" />
+          <rect class="static-spark" x="276" y="244" width="15" height="3" />
+          <rect class="static-ink" x="388" y="258" width="5" height="3" />
+          <rect class="static-ink" x="168" y="286" width="12" height="3" />
+          <rect class="static-spark" x="234" y="274" width="4" height="4" />
+          <rect class="static-ink" x="348" y="282" width="14" height="3" />
+          <rect class="static-spark" x="434" y="268" width="11" height="3" />
+          <rect class="static-ink" x="262" y="314" width="5" height="3" />
+          <rect class="static-spark" x="318" y="306" width="16" height="3" />
+          <rect class="static-ink" x="418" y="328" width="12" height="3" />
+          <rect class="static-spark" x="184" y="358" width="15" height="3" />
+          <rect class="static-ink" x="286" y="362" width="4" height="4" />
+          <rect class="static-spark" x="368" y="354" width="5" height="3" />
+          <rect class="static-ink" x="432" y="372" width="14" height="3" />
+          <rect class="static-spark" x="242" y="396" width="12" height="3" />
+          <rect class="static-ink" x="312" y="406" width="15" height="3" />
+          <rect class="static-spark" x="394" y="414" width="4" height="3" />
+        </g>
+      </g>
+
+      
+      <g class="glitch-tear" pointer-events="none">
+        <rect class="static-ink" x="137" y="294" width="346" height="7" />
+        <rect class="static-spark" x="137" y="301" width="346" height="4" />
+      </g>
+
+      
+      <g id="face-on">
+        <circle class="face-stroke face-eye" cx="268.3" cy="278.2" r="23.5" />
+        <polyline class="face-stroke" points="369.4 248.3 374.5 293.3 337.4 264.3 337.4 297.3" />
+        <path class="face-stroke" d="M368.2,351.6c-13.1,13.1-31.2,21.2-51.2,21.2s-38.1-8.1-51.2-21.2" />
+      </g>
+
+      
+      <g id="face-no">
+        <polyline class="face-stroke" points="281.7 248.3 286.8 293.3 249.7 264.3 249.7 297.3" />
+        <circle class="face-stroke face-eye" cx="356" cy="278.2" r="23.5" />
+        <path class="face-stroke" d="M368.2,372.8c-13.1-13.1-31.2-21.2-51.2-21.2s-38.1,8.1-51.2,21.2" />
+      </g>
+    </g>
+
+    
+    <use href="#screen-shape" class="tv" />
+  </g>
+</svg>
