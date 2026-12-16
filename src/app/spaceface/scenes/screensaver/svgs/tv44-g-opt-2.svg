@@ -1,0 +1,400 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" role="img" aria-label="Animated retro TV character">
+  <defs>
+    
+    <rect id="screen-rect" x="95" y="115" width="310" height="225" rx="26" />
+
+    <clipPath id="screen-clip">
+      <use href="#screen-rect" />
+    </clipPath>
+
+    <style>
+      svg {
+        --ink: currentColor;
+        --mid: #71717A;
+        --spark: #FFFFFF;
+        color: #1C1C1C;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        svg {
+          color: #F4F4F6;
+          --mid: #8E8E98;
+          --spark: #18181B;
+        }
+      }
+
+      svg.dark, .dark svg {
+        color: #F4F4F6;
+        --mid: #8E8E98;
+        --spark: #18181B;
+      }
+
+      .chassis {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 10px;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .face-stroke {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 8px;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .n-dark  { fill: var(--ink); }
+      .n-mid   { fill: var(--mid); }
+      .n-light { fill: var(--spark); }
+
+      /* Brisk 2D jitter for fine static */
+      @keyframes jitter-fine {
+        0%, 100% { transform: translate(0px, 0px); }
+        16% { transform: translate(-14px, 10px); }
+        33% { transform: translate(18px, -12px); }
+        50% { transform: translate(-20px, -16px); }
+        66% { transform: translate(14px, 18px); }
+        83% { transform: translate(-10px, 12px); }
+      }
+
+      /* Brisk 2D jitter for big chunky blocks */
+      @keyframes jitter-chunky {
+        0%, 100% { transform: translate(0px, 0px); }
+        20% { transform: translate(20px, 14px); }
+        40% { transform: translate(-24px, 18px); }
+        60% { transform: translate(16px, -22px); }
+        80% { transform: translate(-18px, -12px); }
+      }
+
+      /* Alternates between fine pepper static and big chunky blocks */
+      @keyframes mode-fine {
+        0%, 36%, 76%, 100% { visibility: visible; opacity: 0.88; }
+        37%, 75%           { visibility: hidden;  opacity: 0; }
+      }
+
+      @keyframes mode-chunky {
+        0%, 36%, 76%, 100% { visibility: hidden;  opacity: 0; }
+        37%, 75%           { visibility: visible; opacity: 0.95; }
+      }
+
+      /* Sporadic interference tilt on the noise stage only */
+      @keyframes stage-tilt {
+        0%, 35%, 52%, 73%, 100% { transform: rotate(0deg); }
+        38% { transform: rotate(-4deg); }
+        44% { transform: rotate(4.4deg); }
+        49% { transform: rotate(-1.6deg); }
+        76% { transform: rotate(4.8deg); }
+        82% { transform: rotate(-4.2deg); }
+      }
+
+      /* Intermittent "ON" face that tunes in and snaps out */
+      @keyframes face-cycle {
+        0%, 20%, 56%, 100% {
+          visibility: hidden;
+          opacity: 0;
+          transform: translateX(0px);
+        }
+        21% {
+          visibility: visible;
+          opacity: 0.45;
+          transform: translateX(-7px);
+        }
+        22.5% {
+          visibility: hidden;
+          opacity: 0;
+          transform: translateX(5px);
+        }
+        23.5%, 52.5% {
+          visibility: visible;
+          opacity: 1;
+          transform: translateX(0px);
+        }
+        53.5% {
+          visibility: visible;
+          opacity: 0.4;
+          transform: translateX(6px);
+        }
+        54.5% {
+          visibility: hidden;
+          opacity: 0;
+          transform: translateX(-5px);
+        }
+        55.2% {
+          visibility: visible;
+          opacity: 0.35;
+          transform: translateX(3px);
+        }
+      }
+
+      /* Horizontal tear bar on signal transitions */
+      @keyframes tear-bar {
+        0%, 36%, 39%, 52%, 55%, 75%, 78%, 100% {
+          opacity: 0;
+          transform: translate(0px, 0px);
+        }
+        37%   { opacity: 0.9;  transform: translate(-16px, 10px); }
+        53.5% { opacity: 0.8;  transform: translate(14px, -20px); }
+        76.5% { opacity: 0.95; transform: translate(16px, 28px); }
+      }
+
+      .noise-stage {
+        transform-origin: 250px 227.5px;
+        will-change: transform;
+        animation: stage-tilt 9.6s steps(1, end) infinite;
+      }
+
+      .layer-fine {
+        animation:
+          jitter-fine 0.48s steps(1, end) infinite,
+          mode-fine 9.6s steps(1, end) infinite;
+      }
+
+      .layer-chunky {
+        visibility: hidden;
+        animation:
+          jitter-chunky 0.54s steps(1, end) infinite,
+          mode-chunky 9.6s steps(1, end) infinite;
+      }
+
+      .glitch-tear {
+        animation: tear-bar 9.6s steps(1, end) infinite;
+      }
+
+      #face-on {
+        visibility: hidden;
+        will-change: transform, opacity;
+        animation: face-cycle 9.6s steps(1, end) infinite;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .noise-stage,
+        .layer-fine,
+        .layer-chunky,
+        .glitch-tear,
+        #face-on {
+          animation: none !important;
+        }
+        .noise-stage { transform: none; }
+        .layer-fine {
+          visibility: visible;
+          opacity: 0.45;
+          transform: none;
+        }
+        #face-on {
+          visibility: visible;
+          opacity: 1;
+          transform: none;
+        }
+        .layer-chunky,
+        .glitch-tear {
+          visibility: hidden;
+        }
+      }
+    </style>
+  </defs>
+
+  
+  <g id="antennas" class="chassis">
+    <line x1="212" y1="115" x2="162" y2="65" />
+    <line x1="288" y1="115" x2="338" y2="65" />
+  </g>
+
+  
+  <g id="legs" class="chassis">
+    <line x1="205" y1="340" x2="155" y2="435" />
+    <line x1="295" y1="340" x2="345" y2="435" />
+  </g>
+
+  
+  <g clip-path="url(#screen-clip)">
+    <g class="noise-stage" pointer-events="none">
+      
+      <g class="layer-fine">
+        
+        <rect class="n-dark" x="82" y="102" width="4" height="4" rx="1.5" />
+        <rect class="n-light" x="114" y="105" width="4" height="4" rx="1.5" />
+        <rect class="n-mid" x="146" y="100" width="5" height="4" rx="1.5" />
+        <rect class="n-dark" x="178" y="104" width="4" height="4" rx="1.5" />
+        <rect class="n-light" x="210" y="101" width="5" height="4" rx="1.5" />
+        <rect class="n-mid" x="244" y="106" width="4" height="4" rx="1.5" />
+        <rect class="n-dark" x="276" y="101" width="5" height="4" rx="1.5" />
+        <rect class="n-light" x="308" y="105" width="4" height="4" rx="1.5" />
+        <rect class="n-mid" x="340" y="100" width="5" height="4" rx="1.5" />
+        <rect class="n-dark" x="374" y="104" width="4" height="4" rx="1.5" />
+        <rect class="n-light" x="408" y="102" width="4" height="4" rx="1.5" />
+
+        
+        <rect class="n-mid" x="96" y="126" width="5" height="4" rx="1.5" />
+        <rect class="n-dark" x="128" y="123" width="4" height="4" rx="1.5" />
+        <rect class="n-light" x="160" y="128" width="5" height="4" rx="1.5" />
+        <rect class="n-mid" x="194" y="124" width="4" height="4" rx="1.5" />
+        <rect class="n-dark" x="226" y="129" width="5" height="4" rx="1.5" />
+        <rect class="n-light" x="260" y="123" width="4" height="4" rx="1.5" />
+        <rect class="n-mid" x="292" y="127" width="5" height="4" rx="1.5" />
+        <rect class="n-dark" x="324" y="124" width="4" height="4" rx="1.5" />
+        <rect class="n-light" x="358" y="128" width="5" height="4" rx="1.5" />
+        <rect class="n-mid" x="390" y="125" width="4" height="4" rx="1.5" />
+        <rect class="n-dark" x="418" y="127" width="4" height="4" rx="1.5" />
+
+        
+        <rect class="n-light" x="80" y="152" width="4" height="4" rx="1.5" />
+        <rect class="n-mid" x="112" y="149" width="5" height="4" rx="1.5" />
+        <rect class="n-dark" x="144" y="154" width="4" height="4" rx="1.5" />
+        <rect class="n-light" x="176" y="150" width="5" height="4" rx="1.5" />
+        <rect class="n-mid" x="210" y="155" width="4" height="4" rx="1.5" />
+        <rect class="n-dark" x="242" y="149" width="5" height="4" rx="1.5" />
+        <rect class="n-light" x="274" y="153" width="4" height="4" rx="1.5" />
+        <rect class="n-mid" x="306" y="150" width="5" height="4" rx="1.5" />
+        <rect class="n-dark" x="340" y="154" width="4" height="4" rx="1.5" />
+        <rect class="n-light" x="372" y="151" width="5" height="4" rx="1.5" />
+        <rect class="n-mid" x="404" y="153" width="4" height="4" rx="1.5" />
+
+        
+        <rect class="n-dark" x="94" y="178" width="5" height="4" rx="1.5" />
+        <rect class="n-light" x="126" y="175" width="4" height="4" rx="1.5" />
+        <rect class="n-mid" x="158" y="180" width="5" height="4" rx="1.5" />
+        <rect class="n-dark" x="192" y="176" width="4" height="4" rx="1.5" />
+        <rect class="n-light" x="224" y="181" width="5" height="4" rx="1.5" />
+        <rect class="n-mid" x="258" y="175" width="4" height="4" rx="1.5" />
+        <rect class="n-dark" x="290" y="179" width="5" height="4" rx="1.5" />
+        <rect class="n-light" x="322" y="176" width="4" height="4" rx="1.5" />
+        <rect class="n-mid" x="356" y="180" width="5" height="4" rx="1.5" />
+        <rect class="n-dark" x="388" y="177" width="4" height="4" rx="1.5" />
+        <rect class="n-light" x="416" y="179" width="4" height="4" rx="1.5" />
+
+        
+        <rect class="n-mid" x="84" y="206" width="4" height="4" rx="1.5" />
+        <rect class="n-dark" x="116" y="203" width="5" height="4" rx="1.5" />
+        <rect class="n-light" x="148" y="208" width="4" height="4" rx="1.5" />
+        <rect class="n-mid" x="180" y="204" width="5" height="4" rx="1.5" />
+        <rect class="n-dark" x="214" y="209" width="4" height="4" rx="1.5" />
+        <rect class="n-light" x="246" y="203" width="5" height="4" rx="1.5" />
+        <rect class="n-mid" x="278" y="207" width="4" height="4" rx="1.5" />
+        <rect class="n-dark" x="310" y="204" width="5" height="4" rx="1.5" />
+        <rect class="n-light" x="344" y="208" width="4" height="4" rx="1.5" />
+        <rect class="n-mid" x="376" y="205" width="5" height="4" rx="1.5" />
+        <rect class="n-dark" x="408" y="207" width="4" height="4" rx="1.5" />
+
+        
+        <rect class="n-light" x="98" y="236" width="5" height="4" rx="1.5" />
+        <rect class="n-mid" x="130" y="233" width="4" height="4" rx="1.5" />
+        <rect class="n-dark" x="162" y="238" width="5" height="4" rx="1.5" />
+        <rect class="n-light" x="196" y="234" width="4" height="4" rx="1.5" />
+        <rect class="n-mid" x="228" y="239" width="5" height="4" rx="1.5" />
+        <rect class="n-dark" x="262" y="233" width="4" height="4" rx="1.5" />
+        <rect class="n-light" x="294" y="237" width="5" height="4" rx="1.5" />
+        <rect class="n-mid" x="326" y="234" width="4" height="4" rx="1.5" />
+        <rect class="n-dark" x="360" y="238" width="5" height="4" rx="1.5" />
+        <rect class="n-light" x="392" y="235" width="4" height="4" rx="1.5" />
+        <rect class="n-mid" x="418" y="237" width="4" height="4" rx="1.5" />
+
+        
+        <rect class="n-dark" x="82" y="274" width="4" height="4" rx="1.5" />
+        <rect class="n-light" x="114" y="271" width="5" height="4" rx="1.5" />
+        <rect class="n-mid" x="146" y="276" width="4" height="4" rx="1.5" />
+        <rect class="n-dark" x="178" y="272" width="5" height="4" rx="1.5" />
+        <rect class="n-light" x="212" y="277" width="4" height="4" rx="1.5" />
+        <rect class="n-mid" x="244" y="271" width="5" height="4" rx="1.5" />
+        <rect class="n-dark" x="276" y="275" width="4" height="4" rx="1.5" />
+        <rect class="n-light" x="308" y="272" width="5" height="4" rx="1.5" />
+        <rect class="n-mid" x="342" y="276" width="4" height="4" rx="1.5" />
+        <rect class="n-dark" x="374" y="273" width="5" height="4" rx="1.5" />
+        <rect class="n-light" x="406" y="275" width="4" height="4" rx="1.5" />
+
+        
+        <rect class="n-mid" x="96" y="318" width="5" height="4" rx="1.5" />
+        <rect class="n-dark" x="128" y="315" width="4" height="4" rx="1.5" />
+        <rect class="n-light" x="160" y="320" width="5" height="4" rx="1.5" />
+        <rect class="n-mid" x="194" y="316" width="4" height="4" rx="1.5" />
+        <rect class="n-dark" x="226" y="321" width="5" height="4" rx="1.5" />
+        <rect class="n-light" x="260" y="315" width="4" height="4" rx="1.5" />
+        <rect class="n-mid" x="292" y="319" width="5" height="4" rx="1.5" />
+        <rect class="n-dark" x="324" y="316" width="4" height="4" rx="1.5" />
+        <rect class="n-light" x="358" y="320" width="5" height="4" rx="1.5" />
+        <rect class="n-mid" x="390" y="317" width="4" height="4" rx="1.5" />
+        <rect class="n-dark" x="416" y="319" width="4" height="4" rx="1.5" />
+      </g>
+
+      
+      <g class="layer-chunky">
+        
+        <rect class="n-dark" x="80" y="102" width="16" height="10" rx="4" />
+        <rect class="n-light" x="126" y="106" width="13" height="10" rx="4" />
+        <rect class="n-mid" x="170" y="100" width="17" height="10" rx="4" />
+        <rect class="n-dark" x="216" y="105" width="13" height="10" rx="4" />
+        <rect class="n-light" x="260" y="101" width="16" height="10" rx="4" />
+        <rect class="n-mid" x="306" y="106" width="13" height="10" rx="4" />
+        <rect class="n-dark" x="350" y="101" width="17" height="10" rx="4" />
+        <rect class="n-light" x="396" y="105" width="15" height="10" rx="4" />
+
+        
+        <rect class="n-mid" x="102" y="142" width="13" height="10" rx="4" />
+        <rect class="n-dark" x="146" y="138" width="17" height="10" rx="4" />
+        <rect class="n-light" x="192" y="144" width="13" height="10" rx="4" />
+        <rect class="n-mid" x="236" y="139" width="16" height="10" rx="4" />
+        <rect class="n-dark" x="282" y="143" width="13" height="10" rx="4" />
+        <rect class="n-light" x="326" y="138" width="17" height="10" rx="4" />
+        <rect class="n-mid" x="372" y="144" width="13" height="10" rx="4" />
+        <rect class="n-dark" x="408" y="140" width="14" height="10" rx="4" />
+
+        
+        <rect class="n-light" x="82" y="182" width="13" height="10" rx="4" />
+        <rect class="n-mid" x="126" y="178" width="17" height="10" rx="4" />
+        <rect class="n-dark" x="172" y="184" width="13" height="10" rx="4" />
+        <rect class="n-light" x="216" y="179" width="16" height="10" rx="4" />
+        <rect class="n-mid" x="262" y="183" width="13" height="10" rx="4" />
+        <rect class="n-dark" x="306" y="178" width="17" height="10" rx="4" />
+        <rect class="n-light" x="352" y="184" width="13" height="10" rx="4" />
+        <rect class="n-mid" x="396" y="180" width="16" height="10" rx="4" />
+
+        
+        <rect class="n-dark" x="104" y="226" width="17" height="10" rx="4" />
+        <rect class="n-light" x="150" y="230" width="13" height="10" rx="4" />
+        <rect class="n-mid" x="194" y="224" width="16" height="10" rx="4" />
+        <rect class="n-dark" x="240" y="229" width="13" height="10" rx="4" />
+        <rect class="n-light" x="284" y="225" width="17" height="10" rx="4" />
+        <rect class="n-mid" x="330" y="230" width="13" height="10" rx="4" />
+        <rect class="n-dark" x="374" y="224" width="16" height="10" rx="4" />
+        <rect class="n-light" x="408" y="228" width="14" height="10" rx="4" />
+
+        
+        <rect class="n-mid" x="84" y="274" width="16" height="10" rx="4" />
+        <rect class="n-dark" x="130" y="278" width="13" height="10" rx="4" />
+        <rect class="n-light" x="174" y="272" width="17" height="10" rx="4" />
+        <rect class="n-mid" x="220" y="277" width="13" height="10" rx="4" />
+        <rect class="n-dark" x="264" y="273" width="16" height="10" rx="4" />
+        <rect class="n-light" x="310" y="278" width="13" height="10" rx="4" />
+        <rect class="n-mid" x="354" y="272" width="17" height="10" rx="4" />
+        <rect class="n-dark" x="400" y="276" width="15" height="10" rx="4" />
+
+        
+        <rect class="n-light" x="100" y="324" width="13" height="10" rx="4" />
+        <rect class="n-mid" x="144" y="320" width="17" height="10" rx="4" />
+        <rect class="n-dark" x="190" y="326" width="13" height="10" rx="4" />
+        <rect class="n-light" x="234" y="321" width="16" height="10" rx="4" />
+        <rect class="n-mid" x="280" y="325" width="13" height="10" rx="4" />
+        <rect class="n-dark" x="324" y="320" width="17" height="10" rx="4" />
+        <rect class="n-light" x="370" y="326" width="13" height="10" rx="4" />
+        <rect class="n-mid" x="406" y="322" width="15" height="10" rx="4" />
+      </g>
+    </g>
+
+    
+    <g class="glitch-tear" pointer-events="none">
+      <rect class="n-dark" x="95" y="222" width="310" height="6" />
+      <rect class="n-light" x="95" y="228" width="310" height="4" />
+    </g>
+
+    
+    <g id="face-on">
+      <circle class="face-stroke" cx="212" cy="204" r="21" />
+      <polyline class="face-stroke" points="302 183 306 225 273 198 273 227" />
+      <path class="face-stroke" d="M296,266c-12,12-28,19-46,19s-34-7-46-19" />
+    </g>
+  </g>
+
+  
+  <use href="#screen-rect" class="chassis" />
+</svg>
