@@ -1,9 +1,38 @@
+/*
+spaceface main css
+
+order
+1. Positioning – position, top, right, bottom, left, z-index
+2. Display & layout – display, flex, grid, align-items, etc.
+3. Dimensions – width, height, min-width, max-width
+4. Spacing – margin, padding, gap
+5. Appearance – background, color, border, border-radius, box-shadow
+6. Typography – font, font-size, line-height
+7. Effects & animation – opacity, transform, transition, animation
+*/
+
+* {
+    /* Positioning */
+
+    /* Display & layout */
+
+    /* Dimensions */
+
+    /* Spacing */
+
+    /* Appearance */
+
+    /* Typography */
+}
+
+
 @font-face {
     font-family: "spaceface";
     src: url("./fonts/disketmono-regular.woff2") format("woff2");
     font-weight: 400;
     font-style: normal;
     font-display: swap;
+    color: rgba(12, 12, 12, 0.8);
 }
 
 body {
@@ -13,9 +42,7 @@ body {
     line-height: 1.5rem;
 }
 
-body, h1 {
 
-}
 
 h1 {
     font-size: 12px;
@@ -25,3 +52,35 @@ h1 {
 body {
     background: url('./graphics/diagonal.svg') fixed top left no-repeat;
 }
+
+
+
+
+
+
+
+
+footer {
+    /* Positioning */
+    position: fixed;
+    bottom: 1rem;
+    left: 1rem;
+
+    /* Display & layout */
+
+    /* Dimensions */
+    width: 30%;
+    height: max-content;
+
+    /* Spacing */
+    padding: 3rem;
+
+    /* Appearance */
+    background: rgba(12, 12, 12, 0.8);
+    color: white;
+    border-radius: .5rem;
+
+    /* Typography */
+}
+
+

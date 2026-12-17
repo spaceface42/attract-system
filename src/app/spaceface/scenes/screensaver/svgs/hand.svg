@@ -1,6 +1,8 @@
 <svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 620">
   <style>
-    .ink { fill: #363436; }
+    .ink {
+      fill: rgba(12, 12, 12, 0.8);
+    }
     .eye-white { fill: #ffffff; }
     .eye-lid {
       fill: none;
