@@ -85,3 +85,37 @@ test('unmounting during a step leaves nothing behind and throws nothing', async 
   assert.equal(stage.textContent, '');
   assert.equal(playlist.activeScene, null);
 });
+
+test('a timed-out step explicitly unmounts the child scene', async () => {
+  let unmounts = 0;
+  const playlist = new PlaylistScene({
+    stepTimeoutMs: 10,
+    items: [
+      { scene: scene('A', 5, []), durationMs: 100000 },
+      {
+        scene: {
+          mount: () => new Promise(() => {}),
+          unmount(stage) {
+            unmounts += 1;
+            stage.replaceChildren();
+          },
+        },
+      },
+    ],
+  });
+  const stage = document.createElement('div');
+  const controller = new AbortController();
+  let stepError;
+
+  await playlist.mount(stage, controller.signal);
+  await playlist.goTo(1).catch((error) => {
+    stepError = error;
+  });
+
+  assert.match(stepError.message, /timed out/i);
+  assert.equal(unmounts, 1);
+  assert.equal(stage.textContent, '');
+
+  playlist.unmount(stage);
+  controller.abort();
+});

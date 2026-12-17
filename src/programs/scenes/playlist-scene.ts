@@ -227,7 +227,11 @@ export class PlaylistScene implements AttractScene {
         }, delay);
       }
     } catch (error) {
-      stage.replaceChildren();
+      try {
+        entry.scene.unmount?.(stage);
+      } finally {
+        stage.replaceChildren();
+      }
       throw error;
     } finally {
       parentSignal.removeEventListener('abort', onParentAbort);

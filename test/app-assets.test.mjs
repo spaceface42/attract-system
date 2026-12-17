@@ -66,7 +66,8 @@ for (const app of apps) {
         // The page's own script is built into pulsar/, it is not a source file
         if (/^\.\/pulsar\//.test(url)) continue;
         if (!fs.existsSync(path.resolve(path.dirname(file), url))) {
-          missing.push(`${path.relative(appDir, file)} -> ${url}`);
+          const relativeFile = path.relative(appDir, file).split(path.sep).join('/');
+          missing.push(`${relativeFile} -> ${url}`);
         }
       }
     }
