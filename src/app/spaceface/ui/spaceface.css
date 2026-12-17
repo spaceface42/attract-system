@@ -53,10 +53,31 @@ body {
     background: url('./graphics/diagonal.svg') fixed top left no-repeat;
 }
 
+body {
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+}
 
 
+main {
+    /* Positioning */
 
+    /* Display & layout */
 
+    /* Dimensions */
+    width: 100%;
+    height: 100%;
+
+    /* Spacing */
+    padding: 3rem;
+
+    /* Appearance */
+    border-radius: .5rem;
+    background: rgba(12, 12, 12, 0.3);
+
+    /* Typography */
+}
 
 
 

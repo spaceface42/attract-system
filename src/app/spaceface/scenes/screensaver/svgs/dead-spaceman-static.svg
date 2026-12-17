@@ -1,0 +1,71 @@
+<svg id="spaceman" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 620">
+  <defs>
+    <style>
+      line, path {
+        fill: none;
+        stroke: rgba(12, 12, 12, 0.8);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 14px;
+      }
+
+      .thin {
+        stroke-width: 6px;
+      }
+
+      .sos-dot {
+        fill: #eb1f48;
+        stroke: none;
+        animation: sos 4.8s steps(1, end) infinite;
+      }
+
+      /* ... --- ... | 1 unit = 0.15s (3.125%), 27-unit signal + 5-unit pause = 32 units */
+      @keyframes sos {
+        /* S: . . . */
+        0%      { opacity: 1; }
+        3.125%  { opacity: 0; }
+        6.25%   { opacity: 1; }
+        9.375%  { opacity: 0; }
+        12.5%   { opacity: 1; }
+        15.625% { opacity: 0; }
+
+        /* O: - - - */
+        25%     { opacity: 1; }
+        34.375% { opacity: 0; }
+        37.5%   { opacity: 1; }
+        46.875% { opacity: 0; }
+        50%     { opacity: 1; }
+        59.375% { opacity: 0; }
+
+        /* S: . . . */
+        68.75%  { opacity: 1; }
+        71.875% { opacity: 0; }
+        75%     { opacity: 1; }
+        78.125% { opacity: 0; }
+        81.25%  { opacity: 1; }
+        84.375% { opacity: 0; }
+
+        100%    { opacity: 0; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .sos-dot {
+          animation: none;
+          opacity: 1;
+        }
+      }
+    </style>
+  </defs>
+  <g transform="translate(93 93) scale(0.7)">
+    <path d="M484.638,482.824c-45.681,60.253-118.034,99.17-199.477,99.17-138.166,0-250.171-112.005-250.171-250.171s112.005-250.171,250.171-250.171c75.378,0,142.969,33.337,188.835,86.071" />
+    <path d="M585.01,326.541c0,89.78-40.844,162.56-152.035,162.56s-287.811,0-287.811-162.56c0-131.417,176.62-162.559,287.811-162.559S585.01,235.653,585.01,326.541Z" />
+    <path d="M301.832,417.711s33.747-27.024,111.55-27.024" />
+    <line x1="301.832" y1="263.056" x2="251.603" y2="295.534" />
+    <line x1="260.445" y1="249.113" x2="298.024" y2="297.744" />
+    <line x1="384.234" y1="238.06" x2="435.076" y2="271.218" />
+    <line x1="165.393" y1="145.219" x2="79.183" y2="81.652" />
+    <line x1="285.161" y1="113.435" x2="304.721" y2="18.453" />
+    <path class="thin" d="M473.996,167.723c38.205,43.927,61.336,101.312,61.336,164.1,0,56.723-18.878,109.036-50.694,151.001" />
+    <circle class="sos-dot" cx="215" cy="395" r="7" />
+  </g>
+</svg>
