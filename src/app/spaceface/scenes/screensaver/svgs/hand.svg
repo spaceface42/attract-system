@@ -1,0 +1,98 @@
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 620">
+  <style>
+    .ink { fill: #363436; }
+    .eye-white { fill: #ffffff; }
+    .eye-lid {
+      fill: none;
+      stroke: #ffffff;
+      stroke-width: 4.5px;
+      stroke-linecap: round;
+    }
+
+    .eye-open {
+      animation: blink-open 14s steps(1, end) infinite;
+    }
+
+    .eye-closed {
+      opacity: 0;
+      animation: blink-closed 14s steps(1, end) infinite;
+    }
+
+    /* Mostly open, occasional single blink + rare quick double blink */
+    @keyframes blink-open {
+      0%    { opacity: 1; }
+      38%   { opacity: 0; }
+      40%   { opacity: 1; }
+      82%   { opacity: 0; }
+      83.5% { opacity: 1; }
+      85%   { opacity: 0; }
+      86.5% { opacity: 1; }
+      100%  { opacity: 1; }
+    }
+
+    @keyframes blink-closed {
+      0%    { opacity: 0; }
+      38%   { opacity: 1; }
+      40%   { opacity: 0; }
+      82%   { opacity: 1; }
+      83.5% { opacity: 0; }
+      85%   { opacity: 1; }
+      86.5% { opacity: 0; }
+      100%  { opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .eye-open {
+        animation: none;
+        opacity: 1;
+      }
+      .eye-closed {
+        animation: none;
+        opacity: 0;
+      }
+    }
+  </style>
+
+  
+  <path class="ink" d="
+    M268,457
+    C268,426 271,402 266,384
+    C259,359 236,340 214,322
+    C199,310 192,293 196,281
+    C200,268 214,268 228,278
+    L256,300
+    C263,305 268,302 266,292
+    L244,214
+    C238,192 235,172 241,162
+    C247,153 261,155 266,174
+    L288,266
+    C291,277 299,276 298,263
+    L289,168
+    C287,146 290,132 301,132
+    C312,132 316,146 317,168
+    L323,262
+    C324,275 332,275 333,262
+    L337,172
+    C338,151 345,139 355,141
+    C365,143 368,158 365,180
+    L361,256
+    C360,274 366,285 372,284
+    C378,283 382,265 384,234
+    C386,204 391,194 400,196
+    C407,198 408,210 409,232
+    L410,274
+    C410,287 407,298 401,312
+    C384,352 371,402 368,457
+    Z
+  " />
+
+  
+  <g transform="translate(321 355)">
+    <g class="eye-open">
+      <path class="eye-white" d="M-28,0 C-15,-19 15,-19 28,0 C15,19 -15,19 -28,0 Z" />
+      <circle class="ink" cx="-1" cy="0" r="12" />
+    </g>
+
+    <path class="eye-closed eye-lid" d="M-24,1 Q-1,9 24,1" />
+  </g>
+</svg>

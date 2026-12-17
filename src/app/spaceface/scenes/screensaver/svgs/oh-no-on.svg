@@ -1,0 +1,68 @@
+<svg id="spaceface-states" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 620" width="620" height="620">
+  <style>
+    .face {
+      fill: none;
+      stroke: #1c1c1c;
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+      visibility: hidden;
+    }
+    .oh-mouth {
+      stroke-width: 4.364;
+    }
+    /* Default visible state for static viewers */
+    #face-on {
+      opacity: 1;
+      visibility: visible;
+      animation: show-on 14s steps(1, end) infinite;
+    }
+    #face-line { animation: show-line 14s steps(1, end) infinite; }
+    #face-oh   { animation: show-oh   14s steps(1, end) infinite; }
+    #face-no   { animation: show-no   14s steps(1, end) infinite; }
+    /* Deadpan rhythm: long holds + fast blink + oh/no/oh double-take */
+    @keyframes show-on {
+      0%, 36%, 94%, 100% { opacity: 1; visibility: visible; }
+      32%, 60%           { opacity: 0; visibility: hidden; }
+    }
+    @keyframes show-line {
+      0%, 36%, 94%, 100% { opacity: 0; visibility: hidden; }
+      32%, 71.5%         { opacity: 1; visibility: visible; }
+    }
+    @keyframes show-oh {
+      0%, 62.5%, 71.5%, 100% { opacity: 0; visibility: hidden; }
+      60%, 69%               { opacity: 1; visibility: visible; }
+    }
+    @keyframes show-no {
+      0%, 69%, 100% { opacity: 0; visibility: hidden; }
+      62.5%         { opacity: 1; visibility: visible; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .face { animation: none !important; }
+      #face-on { opacity: 1; visibility: visible; }
+      #face-oh, #face-no, #face-line { opacity: 0; visibility: hidden; }
+    }
+  </style>
+  <g id="face-oh" class="face">
+    <circle cx="268.65" cy="277.65" r="23.5" />
+    <path d="M337.75,252.15h16.247c12.979,0,23.5,10.521,23.5,23.5v44.409" />
+    <line x1="337.75" y1="301.15" x2="337.75" y2="219.65" />
+    <circle class="oh-mouth" cx="317.35" cy="361.65" r="13.271" />
+  </g>
+  <g id="face-no" class="face">
+    <circle cx="351.35" cy="277.65" r="23.5" />
+    <polyline points="277.15 247.75 282.25 292.75 245.15 263.75 245.15 296.75" />
+    <path d="M266.15,372.25c13.1-13.1,31.2-21.2,51.2-21.2s38.1,8.1,51.2,21.2" />
+  </g>
+  <g id="face-line" class="face">
+    <line x1="327.85" y1="277.65" x2="374.85" y2="277.65" />
+    <line x1="240.2" y1="277.65" x2="287.2" y2="277.65" />
+    <line x1="266.15" y1="361.65" x2="368.55" y2="361.65" />
+  </g>
+  <g id="face-on" class="face">
+    <circle cx="268.65" cy="277.65" r="23.5" />
+    <polyline points="369.75 247.75 374.85 292.75 337.75 263.75 337.75 296.75" />
+    <path d="M368.55,351.05c-13.1,13.1-31.2,21.2-51.2,21.2s-38.1-8.1-51.2-21.2" />
+  </g>
+</svg>

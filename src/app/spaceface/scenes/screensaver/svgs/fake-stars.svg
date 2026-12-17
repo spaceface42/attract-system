@@ -1,0 +1,55 @@
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 620">
+  <style>
+    .star {
+      fill: #363436;
+      animation: cloud-pass 60s steps(1, end) infinite;
+    }
+
+    /* Very slow invisible cloud rolling across: long clear sky, wispy edge, dark hold, slow exit */
+    @keyframes cloud-pass {
+      0%   { opacity: 1; }
+      18%  { opacity: 0; }
+      22%  { opacity: 1; }
+      26%  { opacity: 0; }
+      46%  { opacity: 1; }
+      50%  { opacity: 0; }
+      54%  { opacity: 1; }
+      100% { opacity: 1; }
+    }
+
+    /* Staggered left-to-right by cx position across ~22s */
+    .s1  { animation-delay: -0.5s; }  /* x: 132 */
+    .s2  { animation-delay: -2.7s; }  /* x: 168 */
+    .s3  { animation-delay: -4.4s; }  /* x: 196 */
+    .s4  { animation-delay: -6.9s; }  /* x: 236 */
+    .s5  { animation-delay: -8.5s; }  /* x: 262 */
+    .s6  { animation-delay: -10.0s; } /* x: 288 */
+    .s7  { animation-delay: -11.8s; } /* x: 316 */
+    .s8  { animation-delay: -13.4s; } /* x: 342 */
+    .s9  { animation-delay: -15.0s; } /* x: 368 */
+    .s10 { animation-delay: -17.6s; } /* x: 412 */
+    .s11 { animation-delay: -19.6s; } /* x: 444 */
+    .s12 { animation-delay: -22.0s; } /* x: 486 */
+
+    @media (prefers-reduced-motion: reduce) {
+      .star {
+        animation: none !important;
+        opacity: 1;
+      }
+    }
+  </style>
+
+  
+  <circle class="star s1" cx="132" cy="348" r="2.2" />
+  <circle class="star s2" cx="168" cy="274" r="3.4" />
+  <circle class="star s3" cx="196" cy="382" r="1.6" />
+  <circle class="star s4" cx="236" cy="236" r="2.0" />
+  <circle class="star s5" cx="262" cy="312" r="4.0" />
+  <circle class="star s6" cx="288" cy="408" r="2.4" />
+  <circle class="star s7" cx="316" cy="284" r="2.8" />
+  <circle class="star s8" cx="342" cy="186" r="1.8" />
+  <circle class="star s9" cx="368" cy="338" r="3.6" />
+  <circle class="star s10" cx="412" cy="232" r="2.2" />
+  <circle class="star s11" cx="444" cy="376" r="1.7" />
+  <circle class="star s12" cx="486" cy="292" r="3.1" />
+</svg>
