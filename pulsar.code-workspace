@@ -2,6 +2,11 @@
 	"folders": [
 		{
 			"path": "."
+		},		{
+			"path": "src"
+		},
+				},		{
+			"path": "src/app/spaceface"
 		}
 	],
 	"settings": {}
