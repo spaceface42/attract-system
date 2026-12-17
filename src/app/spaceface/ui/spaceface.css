@@ -86,7 +86,7 @@ main {
 
 footer {
     /* Positioning */
-
+    position: sticky;
     /* Display & layout */
 
     /* Dimensions */
@@ -94,7 +94,8 @@ footer {
     height: max-content;
 
     /* Spacing */
-   
+       bottom: 10px;
+    margin-top: auto;
 
     /* Appearance */
     background: rgba(12, 12, 12, 0.8);
@@ -105,3 +106,4 @@ footer {
 }
 
 
+    
