@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
+import { flattenCompiledApp } from './flatten-app.mjs';
+import { rebasePartialHtml } from './rebase-partial.mjs';
 
 const appName = process.argv[2];
 const shouldEmbed = process.argv.includes('--embed');
@@ -23,7 +25,7 @@ fs.rmSync(publicDir, { recursive: true, force: true });
 execSync('npx tsc', { stdio: 'inherit' });
 
 // Keep shared runtime modules, but expose only the selected app as app/boot.js.
-flattenCompiledApp(appName);
+flattenCompiledApp(path.join(publicDir, 'pulsar', 'app'), appName);
 
 // 2. Copy all static files & folders from src/app/<app>/ into public/, skipping .ts/.tsx
 fs.cpSync(appSrcDir, publicDir, {
@@ -67,43 +69,6 @@ if (shouldEmbed) {
 console.log(
   `Built ${appName}${shouldEmbed ? ' (embedded partials)' : ''}: ${path.relative(process.cwd(), indexPath)} -> ${moduleMatch[1]}`
 );
-
-function flattenCompiledApp(name) {
-  const compiledAppsDir = path.join(publicDir, 'pulsar', 'app');
-  const selectedAppDir = path.join(compiledAppsDir, name);
-
-  if (!fs.existsSync(selectedAppDir)) {
-    throw new Error(`Missing compiled app: ${selectedAppDir}`);
-  }
-
-  for (const entry of fs.readdirSync(compiledAppsDir)) {
-    if (entry !== name) fs.rmSync(path.join(compiledAppsDir, entry), { recursive: true, force: true });
-  }
-
-  for (const entry of fs.readdirSync(selectedAppDir)) {
-    const source = path.join(selectedAppDir, entry);
-    const target = path.join(compiledAppsDir, entry);
-    fs.renameSync(source, target);
-    rewriteAppImports(target);
-  }
-  fs.rmSync(selectedAppDir, { recursive: true, force: true });
-}
-
-function rewriteAppImports(filePath) {
-  if (fs.statSync(filePath).isDirectory()) {
-    for (const entry of fs.readdirSync(filePath)) {
-      rewriteAppImports(path.join(filePath, entry));
-    }
-    return;
-  }
-  if (!filePath.endsWith('.js')) return;
-  const source = fs.readFileSync(filePath, 'utf8');
-  const rewritten = source.replace(
-    /(["'])\.\.\/\.\.\/(os|programs|drivers|lib)\//g,
-    '$1../$2/'
-  );
-  if (rewritten !== source) fs.writeFileSync(filePath, rewritten, 'utf8');
-}
 
 function embedPartialsIntoIndex(html, rootDir) {
   const embeddedFiles = new Set();
@@ -167,29 +132,4 @@ function collectHtmlPartials(dir, rootDir) {
     }
   }
   return results;
-}
-
-function rebasePartialHtml(content, relPosix) {
-  const dir = path.posix.dirname(relPosix);
-  if (dir === '.') return content;
-
-  const rebase = (val) => {
-    const trimmed = val.trim();
-    if (!trimmed || trimmed.startsWith('/') || /^(?:[a-z]+:|\/\/|#|data:|blob:)/i.test(trimmed)) {
-      return val;
-    }
-    return `./${path.posix.join(dir, trimmed)}`;
-  };
-
-  return content
-    .replace(
-      /\b(src|href|poster|data-src)=(["'])([^"']+)\2/gi,
-      (_m, attr, q, val) => `${attr}=${q}${rebase(val)}${q}`
-    )
-    .replace(/url\(\s*(?:(["'])([^"']+)\1|([^)"']+))\s*\)/gi, (m, q, quoted, bare) => {
-      const raw = (quoted ?? bare ?? '').trim();
-      if (!raw) return m;
-      const next = rebase(raw);
-      return q ? `url(${q}${next}${q})` : `url(${next})`;
-    });
 }

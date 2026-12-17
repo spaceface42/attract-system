@@ -96,12 +96,19 @@ export function launch(config: AttractAppConfig): BootedApp {
 
   const hideInAttract = config.hideCursorInAttract ?? true;
 
+  // A cursor the page disabled itself stays disabled after attract mode
+  let cursorHiddenByLauncher = false;
+
   const dispose = attract.signal.subscribe((isActive) => {
     if (cursor && !cursorDisabled && hideInAttract) {
       if (isActive) {
-        cursor.setAttribute('disabled', '');
-      } else {
+        if (!cursor.hasAttribute('disabled')) {
+          cursor.setAttribute('disabled', '');
+          cursorHiddenByLauncher = true;
+        }
+      } else if (cursorHiddenByLauncher) {
         cursor.removeAttribute('disabled');
+        cursorHiddenByLauncher = false;
       }
     }
     for (const item of config.pauseInStandby ?? []) {

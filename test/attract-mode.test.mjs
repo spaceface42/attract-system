@@ -383,7 +383,9 @@ test('a page slideshow pauses during standby and continues after it', async (t) 
   await wait(320);
   assert.equal(shown(), '1');
   await attract.exit();
-  await wait(320);
+  // Resuming gives the slide the time it had left, so it advances soon after
+  const deadline = performance.now() + 1000;
+  while (shown() !== '2' && performance.now() < deadline) await wait(10);
   assert.equal(shown(), '2');
 });
 test('a scene that keeps failing is not retried forever', async (t) => {

@@ -258,3 +258,23 @@ test('pauses/resumes pauseInStandby items with error isolation and invokes onAtt
     console.error = originalError;
   }
 });
+test('a cursor the page disabled itself stays disabled through attract mode', async () => {
+  resetDom(`
+    <attract-mode id="attract"></attract-mode>
+    <ascii-cursor disabled></ascii-cursor>
+  `);
+
+  const cursorEl = document.querySelector('ascii-cursor');
+  const { attract } = launch({
+    scenes: { main: createScene() },
+    initialScene: 'main'
+  });
+
+  assert.equal(cursorEl.hasAttribute('disabled'), true, 'not removed at launch');
+  await attract.enter();
+  assert.equal(cursorEl.hasAttribute('disabled'), true);
+  await attract.exit();
+  assert.equal(cursorEl.hasAttribute('disabled'), true, 'not enabled after attract mode');
+
+  attract.remove();
+});

@@ -73,37 +73,26 @@ pulsar/
    npm install
    ```
 
-2. **Build and serve a specific app** (wipes `public/`, compiles `src/` → `public/pulsar/`, copies that app's `index.html`, and launches `npx serve public`):
+2. **Build and serve the app** (wipes `public/`, compiles `src/` → `public/pulsar/`, copies the app's `index.html`, and launches `npx serve public`). The app is `spaceface`, the full demo and scene harness:
    ```bash
-   # Full light-theme demo & scene harness
-   npm run start:spaceface
-
-   # Starter template (also deployed to GitHub Pages)
-   npm run start:starter
-
-   # Smallest possible app
-   npm run start:barebone
-
-   # Slideshow, audio player and floating images
-   npm run start:demo
-
-   # Standalone ASCII cursor playground
-   npm run start:cursor
+   npm run start:app
    ```
+
+   **Another app** (`starter`, `barebone`, `demo`, `cursor`, ...): pass its folder name from `src/app/` to the build script, then serve:
+   ```bash
+   node bin/build-app.mjs starter
+   npm run serve
+   ```
+   Add `--embed` to inline the HTML partials into `index.html` (for example `node bin/build-app.mjs demo --embed`).
 
 3. **Test** (builds, then runs `test/`; also runs in CI):
    ```bash
    npm test
    ```
 
-4. **Build-only commands** (without starting the HTTP server):
+4. **Build only** (without starting the HTTP server):
    ```bash
-   npm run build:spaceface
-   npm run build:starter
-   npm run build:cursor
-   npm run build:barebone
-   npm run build:demo
-   npm run build:demo:prod   # embeds the HTML partials into index.html
+   npm run build:app
    ```
 
 5. **Serve an already-built `public/` directory:**
