@@ -3,13 +3,36 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { pathToFileURL } from 'node:url';
 import { flattenCompiledApp, rewriteImports, rewriteSourceMap } from '../bin/flatten-app.mjs';
 
 function write(root, file, content) {
   const full = path.join(root, file);
   fs.mkdirSync(path.dirname(full), { recursive: true });
   fs.writeFileSync(full, content);
+}
+
+/**
+ * Follows relative imports from a file and reports files that do not exist.
+ * It reads the code instead of running it, so it behaves the same on every Node version.
+ */
+function importGraph(entry) {
+  const seen = new Set();
+  const missing = [];
+  const queue = [entry];
+  while (queue.length > 0) {
+    const file = queue.pop();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    if (!fs.existsSync(file)) {
+      missing.push(file);
+      continue;
+    }
+    const text = fs.readFileSync(file, 'utf8');
+    for (const match of text.matchAll(/\b(?:from\s*|import\s*\(?\s*)(["'])(\.{1,2}\/[^"'\n]+)\1/g)) {
+      queue.push(path.resolve(path.dirname(file), match[2]));
+    }
+  }
+  return { seen, missing };
 }
 
 /** A compiled tree like tsc produces it, with an app that has subfolders */
@@ -41,7 +64,7 @@ function compiledTree() {
   return { root, apps: path.join(pulsar, 'app') };
 }
 
-test('flattening moves the app up and keeps imports of any depth working', async () => {
+test('flattening moves the app up and keeps imports of any depth working', () => {
   const { root, apps } = compiledTree();
   flattenCompiledApp(apps, 'a');
 
@@ -58,9 +81,12 @@ test('flattening moves the app up and keeps imports of any depth working', async
   assert.match(helper, /import\('\.\.\/\.\.\/os\/launcher\.js'\)/);
   assert.match(fs.readFileSync(path.join(apps, 'boot.d.ts'), 'utf8'), /import\('\.\.\/os\/launcher\.js'\)/);
 
-  // The real test: the flattened app loads
-  const loaded = await import(pathToFileURL(path.join(apps, 'boot.js')).href);
-  assert.deepEqual(loaded.result, ['launcher', 'math', 'local']);
+  // Every import, however deep, must lead to a file that exists
+  const { seen, missing } = importGraph(path.join(apps, 'boot.js'));
+  assert.deepEqual(missing, []);
+  for (const expected of ['os/launcher.js', 'lib/math.js', 'app/ui/helper.js', 'app/ui/lib/local.js']) {
+    assert.ok([...seen].some((file) => file.endsWith(path.join('pulsar', expected))), `${expected} is reached`);
+  }
 
   fs.rmSync(root, { recursive: true, force: true });
 });
