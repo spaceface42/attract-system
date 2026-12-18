@@ -1,14 +1,31 @@
 <svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 620">
   <style>
+    svg {
+      --tp-ink: rgba(12, 12, 12, 0.8);
+      --tp-accent: #eb1f48;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --tp-ink: rgba(255, 255, 255, 0.82);
+      }
+    }
+
+    .dark svg,
+    [data-theme="dark"] svg,
+    svg.is-dark {
+      --tp-ink: rgba(255, 255, 255, 0.82);
+    }
+
     .tp-fill {
-      fill: rgba(12, 12, 12, 0.8);
+      fill: var(--tp-ink);
     }
     .tp-accent {
-      fill: #eb1f48;
+      fill: var(--tp-accent);
     }
     .tp-ink {
       fill: none;
-      stroke: rgba(12, 12, 12, 0.8);
+      stroke: var(--tp-ink);
       stroke-linecap: round;
       stroke-linejoin: round;
     }

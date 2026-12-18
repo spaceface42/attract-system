@@ -1,6 +1,19 @@
 <svg id="spaceman" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 620">
   <defs>
     <style>
+      :root {
+        color-scheme: light dark;
+        --spaceman-stroke: rgba(12, 12, 12, 0.8);
+        --spaceman-sos: #eb1f48;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --spaceman-stroke: rgba(244, 243, 243, 0.88);
+          --spaceman-sos: #ff3b62;
+        }
+      }
+
       .spaceman-rig {
         transform-box: fill-box;
         transform-origin: center;
@@ -9,7 +22,7 @@
 
       line, path {
         fill: none;
-        stroke: rgba(12, 12, 12, 0.8);
+        stroke: var(--spaceman-stroke);
         stroke-linecap: round;
         stroke-linejoin: round;
         stroke-width: 14px;
@@ -20,7 +33,7 @@
       }
 
       .sos-dot {
-        fill: #eb1f48;
+        fill: var(--spaceman-sos);
         stroke: none;
         animation: sos 4.8s steps(1, end) infinite;
       }
@@ -87,7 +100,7 @@
       <line x1="165.393" y1="145.219" x2="79.183" y2="81.652" />
       <line x1="285.161" y1="113.435" x2="304.721" y2="18.453" />
       <path class="thin" d="M473.996,167.723c38.205,43.927,61.336,101.312,61.336,164.1,0,56.723-18.878,109.036-50.694,151.001" />
-      <circle class="sos-dot" cx="215" cy="395" r="7" />
+      <circle class="sos-dot" cx="215" cy="395" r="10" />
     </g>
   </g>
 </svg>

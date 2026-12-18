@@ -1,34 +1,52 @@
 <svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 620">
-  
   <style>
+    :root {
+      color-scheme: light dark;
+      --ink: rgba(12, 12, 12, 0.8);
+      --surface-light: #ffffff;
+      --eye-sclera: #ffffff;
+      --eye-pupil: rgba(12, 12, 12, 0.8);
+      --accent: #eb1f48;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ink: rgba(244, 243, 243, 0.88);
+        --surface-light: #0c0c0c;
+        --eye-sclera: #ffffff;
+        --eye-pupil: #0c0c0c;
+        --accent: #ff3b62;
+      }
+    }
+
     .fill-white-even {
-      fill: #fff;
+      fill: var(--eye-sclera);
       fill-rule: evenodd;
     }
     .fill-white {
-      fill: #fff;
+      fill: var(--surface-light);
     }
     .fill-dark-even {
-      fill: rgba(12, 12, 12, 0.8);
+      fill: var(--eye-pupil);
       fill-rule: evenodd;
     }
     .fill-dark {
-      fill: rgba(12, 12, 12, 0.8);
+      fill: var(--ink);
     }
     .fill-accent {
-      fill: #eb1f48;
+      fill: var(--accent);
       fill-rule: evenodd;
     }
     .stroke-base {
       fill: none;
-      stroke: rgba(12, 12, 12, 0.8);
+      stroke: var(--ink);
       stroke-linecap: round;
       stroke-linejoin: round;
       stroke-width: 8.735px;
     }
     .stroke-rect {
       fill: none;
-      stroke: rgba(12, 12, 12, 0.8);
+      stroke: var(--ink);
       stroke-miterlimit: 10;
       stroke-width: 8.735px;
     }

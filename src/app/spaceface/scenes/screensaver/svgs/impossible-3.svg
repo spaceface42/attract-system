@@ -1,8 +1,24 @@
 <svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 620">
-  
   <style>
+    svg {
+      --ink: rgba(12, 12, 12, 0.8);
+      --accent: #eb1f48;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --ink: rgba(255, 255, 255, 0.82);
+      }
+    }
+
+    .dark svg,
+    [data-theme="dark"] svg,
+    svg.is-dark {
+      --ink: rgba(255, 255, 255, 0.82);
+    }
+
     .glyph-fill {
-      fill: #373536;
+      fill: var(--ink);
     }
 
     .impossible-triangle {
@@ -12,7 +28,7 @@
 
     .impossible-triangle polygon {
       fill: none;
-      stroke: #373536;
+      stroke: var(--ink);
       stroke-linecap: round;
       stroke-linejoin: round;
       stroke-width: 7.02px;

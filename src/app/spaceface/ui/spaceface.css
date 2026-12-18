@@ -13,18 +13,12 @@ order
 
 * {
     /* Display & layout */
-
     /* Positioning */
-
     /* Dimensions */
-
     /* Spacing */
-
     /* Appearance */
-
     /* Typography */
 }
-
 
 :root {
     /* Display & layout */
@@ -41,20 +35,27 @@ order
     --spaceface-footer-bottom: 10px;
 
     /* Appearance */
+    color-scheme: light dark;
     --spaceface-background: rgba(12, 12, 12, 0.3);
     --spaceface-footer-background: rgba(12, 12, 12, 0.8);
-    --spaceface-border-radius: .5rem;
+    --spaceface-border-radius: 0.5rem;
     --spaceface-color: rgba(12, 12, 12, 0.8);
-    --spaceface-footer-color: white;
+    --spaceface-footer-color: #ffffff;
 
     /* Typography */
     --spaceface-font-family: "spaceface", sans-serif;
     --spaceface-font-size: 12px;
     --spaceface-line-height: 1.5rem;
-} 
+}
 
-
-
+@media (prefers-color-scheme: dark) {
+    :root {
+        --spaceface-background: rgba(244, 243, 243, 0.16);
+        --spaceface-footer-background: rgba(244, 243, 243, 0.9);
+        --spaceface-color: rgba(244, 243, 243, 0.92);
+        --spaceface-footer-color: #0c0c0c;
+    }
+}
 
 @font-face {
     font-family: "spaceface";
@@ -62,7 +63,6 @@ order
     font-weight: 400;
     font-style: normal;
     font-display: swap;
-    color: var(--spaceface-color);
 }
 
 body {
@@ -77,9 +77,11 @@ body {
 
     /* Spacing */
     padding: var(--spaceface-space);
+    padding-bottom: 0;
 
     /* Appearance */
-    background: url('./graphics/diagonal.svg') fixed top left no-repeat;
+    background: url("./graphics/diagonal.svg") fixed top left no-repeat;
+    color: var(--spaceface-color);
     border-radius: var(--spaceface-border-radius);
 
     /* Typography */
@@ -88,17 +90,21 @@ body {
     line-height: var(--spaceface-line-height);
 }
 
+header {
+    /* Display & layout */
+    /* Positioning */
+    /* Dimensions */
+    /* Spacing */
+    /* Appearance */
+    /* Typography */
+}
+
 h1 {
     /* Display & layout */
-
     /* Positioning */
-
     /* Dimensions */
-
     /* Spacing */
-
     /* Appearance */
-
     /* Typography */
     font-size: var(--spaceface-font-size);
     font-weight: normal;
@@ -106,43 +112,30 @@ h1 {
 
 main {
     /* Display & layout */
-
     /* Positioning */
-
     /* Dimensions */
-
     /* Spacing */
     padding: var(--spaceface-space);
-
     /* Appearance */
     background: var(--spaceface-background);
     border-radius: var(--spaceface-border-radius);
-
     /* Typography */
 }
 
 footer {
     /* Display & layout */
-
     /* Positioning */
     position: sticky;
-    bottom: var(--spaceface-footer-bottom);
-
+    bottom: 0;
     /* Dimensions */
     width: var(--spaceface-footer-width);
     height: var(--spaceface-footer-height);
-
     /* Spacing */
     margin-top: auto;
     padding: var(--spaceface-space);
-
     /* Appearance */
     background: var(--spaceface-footer-background);
     color: var(--spaceface-footer-color);
     border-radius: var(--spaceface-border-radius);
-
     /* Typography */
 }
-
-
-    

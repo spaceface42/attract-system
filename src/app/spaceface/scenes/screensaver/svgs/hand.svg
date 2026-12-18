@@ -1,12 +1,27 @@
 <svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 620">
   <style>
-    .ink {
-      fill: rgba(12, 12, 12, 0.8);
+    :root {
+      color-scheme: light dark;
+      --ink: rgba(12, 12, 12, 0.8);
+      --eye-white: #ffffff;
+      --eye-lid: #ffffff;
     }
-    .eye-white { fill: #ffffff; }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ink: rgba(244, 243, 243, 0.88);
+        --eye-white: #0c0c0c;
+        --eye-lid: #0c0c0c;
+      }
+    }
+
+    .ink {
+      fill: var(--ink);
+    }
+    .eye-white { fill: var(--eye-white); }
     .eye-lid {
       fill: none;
-      stroke: #ffffff;
+      stroke: var(--eye-lid);
       stroke-width: 4.5px;
       stroke-linecap: round;
     }
@@ -55,7 +70,6 @@
     }
   </style>
 
-  
   <path class="ink" d="
     M268,457
     C268,426 271,402 266,384
@@ -88,7 +102,6 @@
     Z
   " />
 
-  
   <g transform="translate(321 355)">
     <g class="eye-open">
       <path class="eye-white" d="M-28,0 C-15,-19 15,-19 28,0 C15,19 -15,19 -28,0 Z" />

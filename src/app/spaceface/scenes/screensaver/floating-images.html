@@ -1,4 +1,10 @@
 <style>
+  :root {
+    --stage-bg: rgba(255, 255, 255, 0.8);
+    --ink: rgba(12, 12, 12, 0.8);
+    --accent: #eb1f48;
+  }
+
   .floating-stage {
     position: relative;
     width: 100%;
@@ -8,7 +14,7 @@
     background: url('../../ui/layer-2.svg') repeat;
     background-size: 14px;
     */
-    background: rgba(255, 255, 255, 0.8);
+    background: var(--stage-bg);
   }
   .floating-card {
     width: clamp(140px, 18vw, 240px);
