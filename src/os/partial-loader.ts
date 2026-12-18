@@ -26,11 +26,15 @@ export async function loadPartialHtml(
 
   const resolvedUrl = new URL(url, window.location.href).toString();
   const useCache = options.cache ?? true;
+  const assetAttributes = options.assetAttributes
+    ? [...options.assetAttributes]
+    : [...DEFAULT_ASSET_ATTRIBUTES];
+  const cacheKey = JSON.stringify([resolvedUrl, assetAttributes]);
 
-  if (useCache && partialCache.has(resolvedUrl)) {
-    const cached = partialCache.get(resolvedUrl)!;
-    partialCache.delete(resolvedUrl);
-    partialCache.set(resolvedUrl, cached);
+  if (useCache && partialCache.has(cacheKey)) {
+    const cached = partialCache.get(cacheKey)!;
+    partialCache.delete(cacheKey);
+    partialCache.set(cacheKey, cached);
     return cached;
   }
 
@@ -46,14 +50,10 @@ export async function loadPartialHtml(
   }
 
   const rawHtml = await response.text();
-  const rebasedHtml = rebaseHtmlDom(
-    rawHtml,
-    resolvedUrl,
-    options.assetAttributes ?? [...DEFAULT_ASSET_ATTRIBUTES]
-  );
+  const rebasedHtml = rebaseHtmlDom(rawHtml, resolvedUrl, assetAttributes);
 
   if (useCache) {
-    partialCache.set(resolvedUrl, rebasedHtml);
+    partialCache.set(cacheKey, rebasedHtml);
     if (partialCache.size > MAX_PARTIAL_CACHE_SIZE) {
       const oldest = partialCache.keys().next().value;
       if (oldest) partialCache.delete(oldest);

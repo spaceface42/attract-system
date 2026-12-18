@@ -28,6 +28,22 @@ test('a hung mount times out', async () => {
   assert.deepEqual(calls, ['failed', 'error mount']);
 });
 
+test('an error in the initial resize is reported as a resize failure', async () => {
+  const { host, options, calls } = setup();
+  await host.mount(
+    {
+      mount() {},
+      resize() {
+        throw new Error('resize failed');
+      },
+      unmount() {},
+    },
+    stage,
+    options
+  );
+  assert.deepEqual(calls, ['failed', 'error resize']);
+});
+
 test('errors after unmount are ignored', async () => {
   const { host, options, calls } = setup();
   let report;

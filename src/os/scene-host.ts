@@ -57,7 +57,12 @@ export class SceneHost {
 
       const { width, height } = stage.getBoundingClientRect();
       this.lastSize = { width, height };
-      scene.resize?.(width, height);
+      try {
+        scene.resize?.(width, height);
+      } catch (error) {
+        fail('resize', error);
+        return;
+      }
       options.onReady();
     } catch (error) {
       fail('mount', error);

@@ -24,6 +24,7 @@ export interface ScheduleOptions {
 
 export class FrameScheduler {
   private readonly tasks = new Set<ScheduledTask>();
+  private readonly cleanupByTask = new Map<ScheduledTask, Set<() => void>>();
   private running = false;
   private lastTime = 0;
   private rafId: number | null = null;
@@ -61,21 +62,32 @@ export class FrameScheduler {
       return () => {};
     }
 
+    let cleanups = this.cleanupByTask.get(task);
+    if (!cleanups) {
+      cleanups = new Set();
+      this.cleanupByTask.set(task, cleanups);
+      this.tasks.add(task);
+    }
+
     let cleanedUp = false;
 
     const cleanup = (): void => {
       if (cleanedUp) return;
       cleanedUp = true;
       signal?.removeEventListener('abort', cleanup);
-      this.tasks.delete(task);
-      if (this.tasks.size === 0) {
-        this.stop();
+      cleanups.delete(cleanup);
+      if (cleanups.size === 0) {
+        this.cleanupByTask.delete(task);
+        this.tasks.delete(task);
+        if (this.tasks.size === 0) {
+          this.stop();
+        }
       }
     };
 
+    cleanups.add(cleanup);
     signal?.addEventListener('abort', cleanup, { once: true });
 
-    this.tasks.add(task);
     if (!this.running) {
       this.start();
     }
@@ -85,7 +97,9 @@ export class FrameScheduler {
 
   /** Stops the loop and removes all scheduled tasks. */
   clear(): void {
-    this.tasks.clear();
+    for (const task of [...this.tasks]) {
+      this.removeTask(task);
+    }
     this.stop();
   }
 
@@ -154,11 +168,14 @@ export class FrameScheduler {
   };
 
   private handleTaskError(task: ScheduledTask, error: unknown): void {
-    this.tasks.delete(task);
-    if (this.tasks.size === 0) {
-      this.stop();
-    }
+    this.removeTask(task);
     this.reportError(task, error);
+  }
+
+  private removeTask(task: ScheduledTask): void {
+    const cleanups = this.cleanupByTask.get(task);
+    if (!cleanups) return;
+    for (const cleanup of [...cleanups]) cleanup();
   }
 
   private reportError(task: ScheduledTask, error: unknown): void {

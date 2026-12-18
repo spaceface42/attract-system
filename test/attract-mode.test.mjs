@@ -519,3 +519,20 @@ test('attract:error names class scenes and leaves plain-object scenes unnamed', 
   await el.enter();
   assert.deepEqual(names, ['BrokenScene', null]);
 });
+
+test('attract:error handles scenes without a prototype', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const { el } = setup(t);
+  const names = [];
+  el.addEventListener('attract:error', (e) => names.push(e.detail.sceneName));
+  el.setScene(
+    Object.assign(Object.create(null), {
+      mount() {
+        throw new Error('x');
+      },
+      unmount() {},
+    })
+  );
+  await el.enter();
+  assert.deepEqual(names, [null]);
+});

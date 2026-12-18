@@ -33,7 +33,7 @@ export class AttractModeElement extends HTMLElement {
     return ['timeout', 'fade-ms', 'disabled', 'ignore-media', 'template-id'];
   }
 
-  private readonly _signal: ReadonlySignal<boolean>;
+  private readonly activeSignal: ReadonlySignal<boolean>;
   private readonly display: Display;
   private templateRefreshPending = false;
 
@@ -64,7 +64,7 @@ export class AttractModeElement extends HTMLElement {
     this.display = new Display(this);
 
     const element = this;
-    this._signal = {
+    this.activeSignal = {
       get value(): boolean {
         return element.started;
       },
@@ -82,7 +82,7 @@ export class AttractModeElement extends HTMLElement {
   }
 
   get signal(): ReadonlySignal<boolean> {
-    return this._signal;
+    return this.activeSignal;
   }
 
   get state(): AttractLifecycleState {
@@ -114,7 +114,7 @@ export class AttractModeElement extends HTMLElement {
     }
   }
 
-  private get _isBlocked(): boolean {
+  private get blocked(): boolean {
     return isBlocked(this.disabled, this.hasAttribute('ignore-media'), this.media);
   }
 
@@ -135,7 +135,7 @@ export class AttractModeElement extends HTMLElement {
       this.refreshTemplate();
     }
     if (name === 'disabled' || name === 'ignore-media') {
-      this._syncBlockedState();
+      this.syncBlockedState();
     }
   }
 
@@ -145,7 +145,7 @@ export class AttractModeElement extends HTMLElement {
     this.abortController = new AbortController();
     this.send({ type: 'connect' });
     this._bindEvents();
-    this._syncBlockedState();
+    this.syncBlockedState();
     this.resetIdleTimer();
   }
 
@@ -264,8 +264,8 @@ export class AttractModeElement extends HTMLElement {
     this.display.reset();
   }
 
-  private _syncBlockedState(): void {
-    if (this._isBlocked) {
+  private syncBlockedState(): void {
+    if (this.blocked) {
       this.idle.stop();
       if (this.isActive) {
         void this.exit();
@@ -322,10 +322,12 @@ export class AttractModeElement extends HTMLElement {
     scene: AttractScene | null
   ): void {
     console.error(`[attract-mode] Scene failed during ${phase}:`, error);
+    const constructor = scene?.constructor;
+    const sceneName = constructor && constructor !== Object ? constructor.name : null;
     this.dispatchEvent(
       new CustomEvent('attract:error', {
         bubbles: true,
-        detail: { phase, error, scene, sceneName: scene && scene.constructor !== Object ? scene.constructor.name : null }
+        detail: { phase, error, scene, sceneName }
       })
     );
   }
@@ -337,7 +339,7 @@ export class AttractModeElement extends HTMLElement {
     watchInput(signal, {
       onMove: (x, y) => this.onPointerActivity(x, y),
       onPress: () => {
-        if (this._isBlocked) return;
+        if (this.blocked) return;
         if (this.isActive) void this.exit();
         this.resetIdleTimer();
       }
@@ -345,11 +347,11 @@ export class AttractModeElement extends HTMLElement {
 
     watchVisibility(signal, (hidden) => this.onVisibilityChange(hidden));
 
-    this.media = watchMedia(this.getRootNode(), signal, () => this._syncBlockedState());
+    this.media = watchMedia(this.getRootNode(), signal, () => this.syncBlockedState());
   }
 
   private onPointerActivity(x: number, y: number): void {
-    if (this._isBlocked) return;
+    if (this.blocked) return;
 
     if (!this.isActive) {
       if (this.idle.shouldRestart()) this.resetIdleTimer();
@@ -375,7 +377,7 @@ export class AttractModeElement extends HTMLElement {
     this.idle.stop();
     if (
       !document.hidden &&
-      !this._isBlocked &&
+      !this.blocked &&
       this.isConnected &&
       this.failureStreak < MAX_CONSECUTIVE_FAILURES
     ) {
@@ -384,7 +386,7 @@ export class AttractModeElement extends HTMLElement {
   }
 
   enter(): Promise<void> {
-    if (this.isActive || document.hidden || this._isBlocked || !this.isConnected) {
+    if (this.isActive || document.hidden || this.blocked || !this.isConnected) {
       return Promise.resolve();
     }
 

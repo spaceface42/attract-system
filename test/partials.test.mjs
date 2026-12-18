@@ -51,6 +51,33 @@ test('a failed partial leaves no unhandled rejection', async () => {
   assert.equal(errors, 1);
 });
 
+test('cached partials are keyed by custom asset attributes', async () => {
+  const original = globalThis.fetch;
+  let customAttributeRequests = 0;
+  globalThis.fetch = async () => {
+    customAttributeRequests += 1;
+    return {
+      ok: true,
+      text: async () => '<img data-image="photo.png">',
+    };
+  };
+  try {
+    const defaultAttributes = await loadPartialHtml('./cache/custom-attributes.html');
+    const customAttributes = await loadPartialHtml('./cache/custom-attributes.html', {
+      assetAttributes: ['data-image'],
+    });
+
+    assert.equal(defaultAttributes, '<img data-image="photo.png">');
+    assert.equal(
+      customAttributes,
+      '<img data-image="http://localhost/cache/photo.png">'
+    );
+    assert.equal(customAttributeRequests, 2);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
 test('<html-partial> uses an embedded template too', async () => {
   const before = requests;
   const host = add('./scenes/a.html');

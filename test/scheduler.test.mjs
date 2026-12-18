@@ -57,3 +57,43 @@ test('an onError handler that throws does not stop the loop', (t) => {
   scheduler.clear();
   frames.length = 0;
 });
+
+test('clear and task errors remove abort listeners', () => {
+  const makeSignal = () => {
+    const listeners = new Set();
+    return {
+      listeners,
+      signal: {
+        aborted: false,
+        addEventListener(_type, listener) {
+          listeners.add(listener);
+        },
+        removeEventListener(_type, listener) {
+          listeners.delete(listener);
+        },
+      },
+    };
+  };
+
+  const cleared = makeSignal();
+  const scheduler = new FrameScheduler();
+  scheduler.add({ update() {} }, { signal: cleared.signal });
+  assert.equal(cleared.listeners.size, 1);
+  scheduler.clear();
+  assert.equal(cleared.listeners.size, 0);
+  frames.length = 0;
+
+  const failed = makeSignal();
+  scheduler.add(
+    {
+      update() {
+        throw new Error('boom');
+      },
+      onError() {},
+    },
+    { signal: failed.signal }
+  );
+  runFrame(16);
+  assert.equal(failed.listeners.size, 0);
+  frames.length = 0;
+});
